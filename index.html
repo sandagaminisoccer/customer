@@ -7398,22 +7398,49 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             }));
             box.querySelectorAll('.loy-top-logo').forEach(el => fillLoyaltyLogo(el, [el.dataset.n], true));
         }
+        // Kumpulkan nama tim dari data booking/sparing/member yang sudah dimuat (cadangan bila node root tidak boleh dibaca)
+        function loyaltyCandidateKeys() {
+            const set = new Set();
+            const add = n => { const k = loyaltyKey(n); if(k) set.add(k); };
+            try {
+                Object.values(globalCache.booking || {}).forEach(b => b && add(b.nama));
+                Object.values(globalCache.sparring || {}).forEach(s => { if(s) { add(s.tim1 || s.nama); add(s.tim2); } });
+                Object.values(globalCache.pemasukan || {}).forEach(p => { if(p && p.timNamaBersih) add(p.timNamaBersih); });
+            } catch(e) {}
+            return Array.from(set).slice(0, 80);
+        }
         async function loadLoyaltyTop(force) {
             const box = document.getElementById('loy-top-grid');
             if(!box) return;
-            if(!force && loyTopCache.list && Date.now() - loyTopCache.at < 60000) { renderLoyaltyTop(loyTopCache.list); return; }
-            if(!loyTopCache.list) box.innerHTML = '<div class="loy-top-empty">Memuat peringkat...</div>';
+            // Cache hanya dipakai bila ada isinya (daftar kosong tidak boleh "menempel" 60 detik)
+            if(!force && loyTopCache.list && loyTopCache.list.length && Date.now() - loyTopCache.at < 60000) { renderLoyaltyTop(loyTopCache.list); return; }
+            if(!loyTopCache.list || !loyTopCache.list.length) box.innerHTML = '<div class="loy-top-empty">Memuat peringkat...</div>';
+            let raw = null, errCode = '';
             try {
                 const snap = await get(ref(db, 'loyaltyReward'));
-                const raw = snap.val() || {};
-                const list = Object.keys(raw).map(k => loyaltyInfoFrom(k, raw[k])).filter(x => x.poin > 0)
-                    .sort((a, b) => b.poin - a.poin || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
-                loyTopCache = { at: Date.now(), list };
-                renderLoyaltyTop(list);
+                raw = snap.val() || {};
             } catch(err) {
-                console.error(err);
-                if(!loyTopCache.list) box.innerHTML = '<div class="loy-top-empty loy-error">Peringkat belum bisa dimuat. Periksa koneksi lalu coba lagi.</div>';
+                console.error('[Loyalty] gagal baca node loyaltyReward:', err);
+                errCode = (err && (err.code || err.message)) || 'error';
             }
+            // Cadangan: bila node root ditolak / kosong, baca per tim dari nama tim yang dikenal
+            if(!raw || !Object.keys(raw).length) {
+                try {
+                    const keys = loyaltyCandidateKeys();
+                    const res = await Promise.all(keys.map(k => get(ref(db, 'loyaltyReward/' + k)).then(s => [k, s.val()]).catch(() => [k, null])));
+                    const fb = {};
+                    res.forEach(([k, v]) => { if(v && typeof v === 'object') fb[k] = v; });
+                    if(Object.keys(fb).length) raw = fb;
+                } catch(e) { console.error(e); }
+            }
+            if(raw === null) {
+                if(!loyTopCache.list) box.innerHTML = '<div class="loy-top-empty loy-error">Peringkat belum bisa dimuat (' + loyaltyEsc(errCode) + '). Periksa koneksi / aturan Firebase lalu coba lagi.</div>';
+                return;
+            }
+            const list = Object.keys(raw).map(k => loyaltyInfoFrom(k, raw[k])).filter(x => x.poin > 0)
+                .sort((a, b) => b.poin - a.poin || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
+            loyTopCache = { at: Date.now(), list };
+            renderLoyaltyTop(list);
         }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
@@ -7564,7 +7591,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 new MutationObserver(() => {
                     const hidden = page.classList.contains('hidden');
                     if(wasHidden && !hidden) {
-                        loadLoyaltyTop(false);
+                        loadLoyaltyTop(true);
                         let saved = '';
                         try { saved = localStorage.getItem(LOYALTY_STORE_KEY) || ''; } catch(e) {}
                         const typed = String(document.getElementById('cust-nama')?.value || '').trim();
@@ -29027,6 +29054,12 @@ html.loy-zoom-lock,html.loy-zoom-lock body{overflow:hidden!important}
 #page-customer-loyalty .loy-top-dots i.on{background:#16a34a}
 #page-customer-loyalty .loy-top-v{font-size:.62rem;font-weight:900;color:#b45309;background:#fef3c7;border-radius:99px;padding:2px 8px}
 #page-customer-loyalty .loy-poster-btn{width:100%;margin-top:10px}
+/* Lebar kartu Top 10 mengikuti header & dock bar (header: 12px dari tepi; halaman sudah punya padding 6px) */
+html body #page-customer-loyalty .loy-wrap{max-width:none!important;width:auto!important;margin:0 6px!important}
+html body #page-customer-loyalty .loy-card.loy-top{width:100%!important;box-sizing:border-box!important}
+@media(max-width:380px){html body #page-customer-loyalty .loy-wrap{margin:0 6px!important}}
+@media(min-width:641px){html body #page-customer-loyalty .loy-top-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}}
+@media(min-width:1000px){html body #page-customer-loyalty .loy-top-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
 /* popup poster 9:16 */
 #loy-zoom .loy-zoom-scroll{padding:52px 10px 14px}
 #loy-zoom .loy-zoom-inner.is916{width:min(100%,calc((100dvh - 70px) * 9 / 16));max-width:520px}
