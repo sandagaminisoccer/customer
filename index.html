@@ -29,7 +29,8 @@
     'latar.png':{max:1080,q:.8,v:'--img-latar'},
     'latardekstop.png':{max:1920,q:.8,v:'--img-latardekstop'},
     'latarsparing.png':{max:1400,q:.85,v:'--img-latarsparing'},
-    'latarlawan.png':{max:1400,q:.85,v:'--img-latarlawan'}
+    'latarlawan.png':{max:1400,q:.85,v:'--img-latarlawan'},
+    'latarreward.png':{max:1600,q:.85,v:'--img-latarreward'}
   };
   var mem={}, root=document.documentElement;
   function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -6500,6 +6501,13 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 <label for="cust-nama" class="booking-stack-label">⚽ Nama tim / pemesan</label>
 <input class="booking-flat-control" id="cust-nama" placeholder="cth. Tim Garuda FC" required="" type="text"/>
 </div>
+<!-- Voucher Team Loyalty Reward -->
+<div class="booking-glass-card booking-field-stack" id="cust-voucher-wrap" style="display:none">
+<label class="loy-voucher-check" for="cust-voucher-use">
+<input id="cust-voucher-use" type="checkbox"/>
+<span><b>🎟️ Pakai voucher Loyalty Rp50.000</b><small id="cust-voucher-text"></small></span>
+</label>
+</div>
 <!-- WhatsApp -->
 <div class="booking-glass-card booking-field-stack">
 <label for="cust-hp" class="booking-stack-label">📱 Nomor WhatsApp</label>
@@ -6694,6 +6702,24 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
     <div class="promo-empty">Memuat poster promo...</div>
   </div>
 </div>
+<div class="hidden customer-content-page loyalty-page-transparent" id="page-customer-loyalty">
+  <div class="customer-booking-page-head">
+    <div class="customer-booking-head-logo" aria-hidden="true">
+      <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
+    </div>
+    <div class="customer-booking-head-copy">
+      <h2><span>TEAM LOYALTY REWARD</span><span>SANDAGA MINISOCCER</span></h2>
+    </div>
+  </div>
+  <div class="loy-wrap">
+    <div class="loy-card loy-top">
+      <div class="loy-top-title">🏆 10 Tim Teratas</div>
+      <div class="loy-top-sub">Poin 30 hari terakhir · ketuk kartu untuk melihat poster</div>
+      <div class="loy-top-grid" id="loy-top-grid"><div class="loy-top-empty">Memuat peringkat...</div></div>
+    </div>
+  </div>
+</div>
+<div id="loy-zoom" aria-hidden="true"><button type="button" id="loy-zoom-close" aria-label="Tutup">×</button><div class="loy-zoom-scroll"><div class="loy-zoom-inner" id="loy-zoom-inner"></div></div></div>
 </main>
 <!-- Script Firebase & Logika Aplikasi -->
 <script type="module">
@@ -6791,10 +6817,12 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             };
             const startPosterBg = () => onValue(ref(db, 'settings/posterBackground'), async (snap) => {
                 const d = snap.val() || {};
-                const [sp, lw] = await Promise.all([posterSmall(d.sparing), posterSmall(d.lawan)]);
+                const [sp, lw, rwp, rwv] = await Promise.all([posterSmall(d.sparing), posterSmall(d.lawan), posterSmall(d.rewardPoin), posterSmall(d.rewardVoucher)]);
                 let css = '';
                 if (sp) css += '#mf-poster.mf-pending{background-image:url("' + sp + '") !important;}';
                 if (lw) css += '#mf-poster:not(.mf-pending){background-image:url("' + lw + '") !important;}';
+                if (rwp) css += '.loy-poster--stamp{background-image:url("' + rwp + '") !important;background-size:100% 100% !important;background-position:center !important;}';
+                if (rwv) css += '.loy-poster--voucher{background-image:url("' + rwv + '") !important;background-size:100% 100% !important;background-position:center !important;}';
                 if (!styleEl) {
                     styleEl = document.createElement('style');
                     styleEl.id = 'poster-bg-from-admin';
@@ -6906,7 +6934,8 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             'customer-booking',
             'customer-sparring',
             'customer-member',
-            'customer-promo'
+            'customer-promo',
+        'customer-loyalty'
         ]);
 
         let customerHistoryReady = false;
@@ -7224,6 +7253,328 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         const listJam = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00", "24:00"];
         const listHariKey = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
         let globalCache = { member: {}, memberTanpaJadwal: {}, booking: {}, sparring: {}, pemasukan: {}, minuman: {}, pengeluaran: {}, teamLogos: {} };
+
+        // =====================================================================
+        // TEAM LOYALTY REWARD
+        // - 1 booking lunas tim Non-Member = 1 poin (dihitung oleh web admin dari
+        //   transaksi pelunasan yang benar-benar tercatat lunas; member tidak ikut).
+        // - Setiap 5 poin = 1 voucher Rp50.000 untuk booking berikutnya.
+        // - Data poin disimpan di node 'loyaltyReward/<kunciTim>' (ditulis admin),
+        //   customer hanya membaca data tim yang dicek (bukan seluruh node).
+        // - Voucher yang dipakai ditulis di booking (voucherLoyalty) dan otomatis
+        //   menjadi diskon pada form pelunasan web admin.
+        // =====================================================================
+        const LOYALTY_POINTS_TARGET = 5;
+        const LOYALTY_VOUCHER_VALUE = 50000;
+        const LOYALTY_STORE_KEY = 'sandagaLoyaltyTeam';
+
+        function loyaltyKey(name) {
+            return String(name || '').toLowerCase().replace(/\s*\(booking\)\s*$/i, '').replace(/\s+/g, ' ').trim().replace(/[.#$\/\[\]]/g, '_');
+        }
+        function loyaltyEsc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+        }
+        function loyaltyRp(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
+
+        async function fetchLoyalty(name) {
+            const key = loyaltyKey(name);
+            if(!key) return null;
+            const snap = await get(ref(db, 'loyaltyReward/' + key));
+            const v = snap.val() || {};
+            const poin = Math.max(0, Math.floor(Number(v.poin || 0)));
+            // Poin & voucher dihitung rolling 30 hari terakhir (diperbarui admin). Voucher yang baru dipakai
+            // dari web ini dicatat di voucherLog agar langsung terhitung sebelum admin memperbarui.
+            const winStart = new Date(); winStart.setHours(12,0,0,0); winStart.setDate(winStart.getDate() - 30);
+            const winStr = getLocalDateString(winStart);
+            const logCount = Object.values(v.voucherLog || {}).filter(t => String(t || '').slice(0,10) >= winStr).length;
+            const used = Math.max(0, Math.floor(Number(v.voucherTerpakai || 0)), logCount);
+            const earned = Math.floor(poin / LOYALTY_POINTS_TARGET);
+            return { key, nama: String(v.nama || name).trim(), poin, used, earned, available: Math.max(0, earned - used) };
+        }
+
+        let loyaltyLookupToken = 0;
+        // Poin tim ditempel di atas 5 lingkaran bola pada poster reward (null = tampilan poster asli).
+        // Logo tim di sisi kiri poster pencatat main (data dari Firebase: teamLogos, sama dengan menu Member/Sparing).
+        let loyLogoToken = 0;
+        function updateLoyaltyLogo(names) {
+            const box = document.getElementById('loy-logo');
+            if(!box) return;
+            const myToken = ++loyLogoToken;
+            const list = (names || []).map(n => String(n || '').trim()).filter((n, i, a) => n && a.indexOf(n) === i);
+            const hide = () => { box.classList.remove('show'); box.innerHTML = ''; };
+            if(!list.length) { hide(); return; }
+            const render = () => {
+                if(myToken !== loyLogoToken) return;
+                for(const n of list) {
+                    const url = getCustomerTeamLogo(n);
+                    if(url) {
+                        box.innerHTML = '';
+                        const img = new Image();
+                        img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = url;
+                        box.appendChild(img);
+                        box.classList.add('show');
+                        return;
+                    }
+                }
+                if(list.some(n => getTeamLogoStatus(n) === 'loading')) { box.innerHTML = logoSpinnerHtml(); box.classList.add('show'); }
+                else hide();
+            };
+            render();
+            list.forEach(n => requestTeamLogo(n, render));
+        }
+        // Poster voucher hanya tampil bila tim sudah memenuhi syarat 5 booking & masih punya voucher aktif.
+        function updateLoyaltyExtras(info) {
+            const v = document.getElementById('loy-poster-voucher');
+            if(v) v.hidden = !(info && info.available > 0);
+            const typed = document.getElementById('loy-team-input')?.value || '';
+            updateLoyaltyLogo(info ? [info.nama, typed] : null);
+        }
+        function updateLoyaltyPoster(filled) {
+            if(filled === null || filled === undefined) updateLoyaltyExtras(null);
+            document.querySelectorAll('.loy-poster').forEach(poster => {
+                poster.classList.toggle('has-data', filled !== null && filled !== undefined);
+                poster.querySelectorAll('.loy-pos').forEach((el, i) => {
+                    const on = filled !== null && filled !== undefined && i < filled;
+                    el.classList.toggle('is-on', on);
+                    el.classList.toggle('is-off', filled !== null && filled !== undefined && !on);
+                });
+            });
+        }
+        // ---- Top 10 tim + popup poster 9:16 ----
+        let loyTopCache = { at: 0, list: null };
+        function loyaltyInfoFrom(key, v) {
+            v = v || {};
+            const poin = Math.max(0, Math.floor(Number(v.poin || 0)));
+            const winStart = new Date(); winStart.setHours(12,0,0,0); winStart.setDate(winStart.getDate() - 30);
+            const winStr = getLocalDateString(winStart);
+            const logCount = Object.values(v.voucherLog || {}).filter(t => String(t || '').slice(0,10) >= winStr).length;
+            const used = Math.max(0, Math.floor(Number(v.voucherTerpakai || 0)), logCount);
+            const earned = Math.floor(poin / LOYALTY_POINTS_TARGET);
+            return { key, nama: String(v.nama || key).trim(), poin, used, earned, available: Math.max(0, earned - used) };
+        }
+        function fillLoyaltyLogo(box, names, withFallback) {
+            if(!box) return;
+            const list = (names || []).map(n => String(n || '').trim()).filter((n, i, a) => n && a.indexOf(n) === i);
+            const render = () => {
+                if(!box.isConnected) return;
+                for(const n of list) {
+                    const url = getCustomerTeamLogo(n);
+                    if(url) {
+                        box.innerHTML = '';
+                        const img = new Image();
+                        img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = url;
+                        box.appendChild(img);
+                        box.classList.remove('fallback'); box.classList.add('show');
+                        return;
+                    }
+                }
+                if(list.some(n => getTeamLogoStatus(n) === 'loading')) { box.innerHTML = logoSpinnerHtml(); box.classList.add('show'); }
+                else if(withFallback) { box.innerHTML = '<span>' + loyaltyEsc((list[0] || '?').charAt(0).toUpperCase()) + '</span>'; box.classList.add('show', 'fallback'); }
+                else { box.classList.remove('show'); box.innerHTML = ''; }
+            };
+            render();
+            list.forEach(n => requestTeamLogo(n, render));
+        }
+        function renderLoyaltyTop(list) {
+            const box = document.getElementById('loy-top-grid');
+            if(!box) return;
+            if(!list || !list.length) { box.innerHTML = '<div class="loy-top-empty">Belum ada tim yang memiliki poin.</div>'; return; }
+            box.innerHTML = list.map((x, i) => {
+                const rem = x.poin % LOYALTY_POINTS_TARGET;
+                const filled = (x.poin > 0 && rem === 0) ? LOYALTY_POINTS_TARGET : rem;
+                const dots = [0,1,2,3,4].map(d => `<i class="${d < filled ? 'on' : ''}"></i>`).join('');
+                return `<button type="button" class="loy-top-card${i < 3 ? ' top' + (i + 1) : ''}" data-i="${i}" aria-label="Poster ${loyaltyEsc(x.nama)}, peringkat ${i + 1}">
+                    <span class="loy-top-rank">${i + 1}</span>
+                    <span class="loy-top-logo" data-n="${loyaltyEsc(x.nama)}"></span>
+                    <span class="loy-top-name">${loyaltyEsc(x.nama)}</span>
+                    <span class="loy-top-pts"><b>${x.poin}</b> poin</span>
+                    <span class="loy-top-dots">${dots}</span>
+                    ${x.available > 0 ? `<span class="loy-top-v">🎟️ ${x.available} voucher</span>` : ''}
+                </button>`;
+            }).join('');
+            box.querySelectorAll('.loy-top-card').forEach(btn => btn.addEventListener('click', () => {
+                const i = Number(btn.dataset.i);
+                openLoyaltyPoster(list[i], i + 1);
+            }));
+            box.querySelectorAll('.loy-top-logo').forEach(el => fillLoyaltyLogo(el, [el.dataset.n], true));
+        }
+        async function loadLoyaltyTop(force) {
+            const box = document.getElementById('loy-top-grid');
+            if(!box) return;
+            if(!force && loyTopCache.list && Date.now() - loyTopCache.at < 60000) { renderLoyaltyTop(loyTopCache.list); return; }
+            if(!loyTopCache.list) box.innerHTML = '<div class="loy-top-empty">Memuat peringkat...</div>';
+            try {
+                const snap = await get(ref(db, 'loyaltyReward'));
+                const raw = snap.val() || {};
+                const list = Object.keys(raw).map(k => loyaltyInfoFrom(k, raw[k])).filter(x => x.poin > 0)
+                    .sort((a, b) => b.poin - a.poin || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
+                loyTopCache = { at: Date.now(), list };
+                renderLoyaltyTop(list);
+            } catch(err) {
+                console.error(err);
+                if(!loyTopCache.list) box.innerHTML = '<div class="loy-top-empty loy-error">Peringkat belum bisa dimuat. Periksa koneksi lalu coba lagi.</div>';
+            }
+        }
+        function closeLoyaltyPoster() {
+            const zoom = document.getElementById('loy-zoom');
+            const inner = document.getElementById('loy-zoom-inner');
+            if(zoom) { zoom.classList.remove('open'); zoom.setAttribute('aria-hidden', 'true'); }
+            if(inner) inner.innerHTML = '';
+            document.documentElement.classList.remove('loy-zoom-lock');
+        }
+        function openLoyaltyPoster(info, rank) {
+            const zoom = document.getElementById('loy-zoom');
+            const inner = document.getElementById('loy-zoom-inner');
+            if(!zoom || !inner || !info) return;
+            const rem = info.poin % LOYALTY_POINTS_TARGET;
+            const filled = (info.poin > 0 && rem === 0) ? LOYALTY_POINTS_TARGET : rem;
+            const need = LOYALTY_POINTS_TARGET - rem;
+            const note = (info.poin > 0 && rem === 0) ? 'Target 5 poin tercapai! 🎉' : `Kurang ${need} booking lunas lagi untuk voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}`;
+            const pos = [49.5, 59, 67.9, 76.9, 85.9].map((l, i) =>
+                `<span class="loy-pos ${i < filled ? 'is-on' : 'is-off'}" style="left:${l}%"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`).join('');
+            inner.className = 'loy-zoom-inner is916';
+            inner.innerHTML = `<div class="loy-p916" role="dialog" aria-label="Poster ${loyaltyEsc(info.nama)}">
+                <div class="p9-head"><img src="logo.png" alt=""><div><b>TEAM LOYALTY REWARD</b><small>SANDAGA MINISOCCER</small></div></div>
+                <div class="p9-rank">${rank ? 'PERINGKAT ' + rank : 'POIN TIM'}</div>
+                <div class="p9-name">${loyaltyEsc(info.nama)}</div>
+                <div class="p9-points"><b>${info.poin}</b> poin</div>
+                <div class="loy-poster loy-poster--stamp has-data"><span class="loy-logo"></span>${pos}</div>
+                ${info.available > 0 ? '<div class="loy-poster loy-poster--voucher has-data"></div>' : ''}
+                <div class="p9-note">${loyaltyEsc(note)}</div>
+                <div class="p9-foot">1 booking lunas non member = 1 poin · 30 hari terakhir<br>5 poin = voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}</div>
+            </div>`;
+            fillLoyaltyLogo(inner.querySelector('.loy-logo'), [info.nama], false);
+            zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
+            document.documentElement.classList.add('loy-zoom-lock');
+        }
+        (function initLoyaltyPosterZoom() {
+            const zoom = document.getElementById('loy-zoom');
+            const closeBtn = document.getElementById('loy-zoom-close');
+            if(!zoom) return;
+            zoom.addEventListener('click', ev => { if(!ev.target.closest('.loy-p916')) closeLoyaltyPoster(); });
+            if(closeBtn) closeBtn.addEventListener('click', closeLoyaltyPoster);
+            document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && zoom.classList.contains('open')) closeLoyaltyPoster(); });
+        })();
+        function renderLoyaltyResult(info, errorMsg) {
+            const box = document.getElementById('loy-result');
+            if(!box) return;
+            if(errorMsg) { updateLoyaltyPoster(null); box.innerHTML = `<div class="loy-hint loy-error">${loyaltyEsc(errorMsg)}</div>`; return; }
+            if(!info) { updateLoyaltyPoster(null); box.innerHTML = '<div class="loy-hint">Masukkan nama tim yang sama dengan saat booking untuk melihat poin dan voucher kamu.</div>'; return; }
+            const rem = info.poin % LOYALTY_POINTS_TARGET;
+            const filled = (info.poin > 0 && rem === 0) ? LOYALTY_POINTS_TARGET : rem;
+            updateLoyaltyPoster(filled);
+            updateLoyaltyExtras(info);
+            const need = LOYALTY_POINTS_TARGET - rem;
+            const progressText = (info.poin > 0 && rem === 0)
+                ? 'Target 5 poin tercapai! 🎉'
+                : `Kurang <b>${need}</b> booking lunas lagi untuk voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}.`;
+            const voucherHtml = info.available > 0
+                ? `<div class="loy-voucher on"><div><b>🎟️ ${info.available} voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}</b><small>Siap dipakai di booking berikutnya</small></div><button type="button" class="loy-btn" id="loy-use-btn">Pakai Voucher</button></div>`
+                : `<div class="loy-voucher"><div><b>🎟️ Belum ada voucher aktif</b><small>${info.earned > 0 ? 'Voucher sebelumnya sudah terpakai.' : 'Voucher muncul setiap kelipatan 5 poin.'}</small></div></div>`;
+            box.innerHTML = `
+                <div class="loy-team">${loyaltyEsc(info.nama)}</div>
+                <div class="loy-points"><b>${info.poin}</b> poin total</div>
+                <div class="loy-progress">${progressText}</div>
+                ${voucherHtml}
+                <div class="loy-meta">Voucher diperoleh: ${info.earned} · Terpakai: ${info.used}</div>
+                <button type="button" class="loy-btn loy-poster-btn" id="loy-view-poster">🖼️ Lihat Poster</button>`;
+            const viewBtn = document.getElementById('loy-view-poster');
+            if(viewBtn) viewBtn.onclick = () => {
+                const idx = (loyTopCache.list || []).findIndex(x => x.key === info.key);
+                openLoyaltyPoster(info, idx >= 0 ? idx + 1 : null);
+            };
+            const useBtn = document.getElementById('loy-use-btn');
+            if(useBtn) useBtn.onclick = () => {
+                const nameEl = document.getElementById('cust-nama');
+                const statusEl = document.getElementById('cust-status');
+                if(statusEl && statusEl.value !== 'Non-Member') { statusEl.value = 'Non-Member'; statusEl.dispatchEvent(new Event('change', { bubbles: true })); }
+                if(nameEl) nameEl.value = info.nama;
+                window.showPage('customer-booking');
+                setTimeout(() => { refreshBookingVoucher(true); }, 150);
+            };
+        }
+
+        async function loyaltyLookup() {
+            const input = document.getElementById('loy-team-input');
+            const name = String(input?.value || '').trim();
+            if(!name) { renderLoyaltyResult(null); return; }
+            try { localStorage.setItem(LOYALTY_STORE_KEY, name); } catch(e) {}
+            const token = ++loyaltyLookupToken;
+            const box = document.getElementById('loy-result');
+            if(box) box.innerHTML = '<div class="loy-hint">Memuat data poin...</div>';
+            updateLoyaltyPoster(null);
+            try {
+                const info = await fetchLoyalty(name);
+                if(token !== loyaltyLookupToken) return;
+                renderLoyaltyResult(info);
+            } catch(err) {
+                console.error(err);
+                if(token !== loyaltyLookupToken) return;
+                renderLoyaltyResult(null, 'Data poin belum bisa dimuat. Periksa koneksi lalu coba lagi.');
+            }
+        }
+
+        // ---- Voucher di form booking ----
+        let bookingVoucherToken = 0;
+        let bookingVoucherTimer = null;
+        async function refreshBookingVoucher(autoCheck) {
+            const wrap = document.getElementById('cust-voucher-wrap');
+            const check = document.getElementById('cust-voucher-use');
+            const text = document.getElementById('cust-voucher-text');
+            if(!wrap || !check) return;
+            const name = String(document.getElementById('cust-nama')?.value || '').trim();
+            const status = document.getElementById('cust-status')?.value || 'Non-Member';
+            const token = ++bookingVoucherToken;
+            if(!name || status !== 'Non-Member') { wrap.style.display = 'none'; check.checked = false; return; }
+            try {
+                const info = await fetchLoyalty(name);
+                if(token !== bookingVoucherToken) return;
+                if(info && info.available > 0) {
+                    wrap.style.display = '';
+                    if(text) text.textContent = `Tersedia ${info.available} voucher · dipotong ${loyaltyRp(LOYALTY_VOUCHER_VALUE)} saat pelunasan`;
+                    if(autoCheck === true) check.checked = true;
+                } else {
+                    wrap.style.display = 'none'; check.checked = false;
+                }
+            } catch(err) {
+                if(token !== bookingVoucherToken) return;
+                wrap.style.display = 'none'; check.checked = false;
+            }
+        }
+        function scheduleBookingVoucherRefresh() {
+            clearTimeout(bookingVoucherTimer);
+            bookingVoucherTimer = setTimeout(() => refreshBookingVoucher(false), 450);
+        }
+        (function initLoyaltyUi() {
+            const nameEl = document.getElementById('cust-nama');
+            const statusEl = document.getElementById('cust-status');
+            if(nameEl) { nameEl.addEventListener('input', scheduleBookingVoucherRefresh); nameEl.addEventListener('change', scheduleBookingVoucherRefresh); }
+            if(statusEl) statusEl.addEventListener('change', scheduleBookingVoucherRefresh);
+            const form = nameEl?.closest('form');
+            if(form) form.addEventListener('reset', () => setTimeout(() => refreshBookingVoucher(false), 50));
+
+            const btn = document.getElementById('loy-check-btn');
+            const input = document.getElementById('loy-team-input');
+            if(btn) btn.addEventListener('click', loyaltyLookup);
+            if(input) input.addEventListener('keydown', ev => { if(ev.key === 'Enter') { ev.preventDefault(); loyaltyLookup(); } });
+
+            const page = document.getElementById('page-customer-loyalty');
+            if(page) {
+                let wasHidden = true;
+                new MutationObserver(() => {
+                    const hidden = page.classList.contains('hidden');
+                    if(wasHidden && !hidden) {
+                        loadLoyaltyTop(false);
+                        let saved = '';
+                        try { saved = localStorage.getItem(LOYALTY_STORE_KEY) || ''; } catch(e) {}
+                        const typed = String(document.getElementById('cust-nama')?.value || '').trim();
+                        if(input && !input.value) input.value = typed || saved;
+                        if(input && input.value) loyaltyLookup();
+                    }
+                    wasHidden = hidden;
+                }).observe(page, { attributes: true, attributeFilter: ['class'] });
+            }
+        })();
 
         function getNamaHari(dateStr) {
             let days = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
@@ -8191,7 +8542,30 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                await push(ref(db, 'booking'), data);
+                // Voucher Team Loyalty Reward (Rp50.000) — hanya Non-Member & jika masih tersedia.
+                let voucherInfo = null;
+                if(statusVal === 'Non-Member' && document.getElementById('cust-voucher-use')?.checked) {
+                    voucherInfo = await fetchLoyalty(namaTim);
+                    if(!voucherInfo || voucherInfo.available < 1) {
+                        alert('Voucher loyalty tidak tersedia untuk tim ini. Silakan hilangkan centang voucher.');
+                        refreshBookingVoucher();
+                        return;
+                    }
+                    data.voucherLoyalty = LOYALTY_VOUCHER_VALUE;
+                    data.voucherLoyaltyKey = voucherInfo.key;
+                    data.voucherLoyaltyKet = 'Voucher Team Loyalty Reward';
+                }
+                const bookingPushRef = await push(ref(db, 'booking'), data);
+                if(voucherInfo) {
+                    try {
+                        const logId = (bookingPushRef && bookingPushRef.key) || ('v' + Date.now());
+                        await update(ref(db, 'loyaltyReward/' + voucherInfo.key), {
+                            nama: voucherInfo.nama,
+                            ['voucherLog/' + logId]: tglInput,
+                            updatedAt: Date.now()
+                        });
+                    } catch(err) { console.warn('Voucher loyalty belum tercatat di node reward:', err); }
+                }
 
                 // Jika customer meminta dicarikan lawan, buat permintaan sparring
                 // pada node yang sama dengan web admin agar langsung tersinkron.
@@ -8232,7 +8606,7 @@ Mau konfirmasi booking dari *${namaTim}* ya.
 📅 Hari/tanggal: ${formattedTanggal}
 ⏰ Jam main: ${jamInput}
 💰 DP: Rp${formattedDp}
-💳 Metode pembayaran: ${metodeVal}
+${voucherInfo ? `🎟️ Voucher Team Loyalty Reward: Rp${LOYALTY_VOUCHER_VALUE.toLocaleString('id-ID')}\n` : ''}💳 Metode pembayaran: ${metodeVal}
 📱 No. HP/WA: ${noHp}${sparringText}
 
 Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
@@ -11139,6 +11513,14 @@ body:has(#page-customer-sparring:not(.hidden)) > .customer-sticky-back[data-back
 </span>
 <span class="customer-bottom-nav-label">Promo</span>
 </button>
+<button aria-label="Team Loyalty Reward" class="customer-bottom-nav-item" data-page="customer-loyalty" onclick="showPage('customer-loyalty')" type="button">
+<span aria-hidden="true" class="customer-bottom-nav-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
+<path d="M12 3.2l2.5 5.1 5.6.8-4 3.9.9 5.6L12 16l-5 2.6.9-5.6-4-3.9 5.6-.8L12 3.2Z"></path>
+</svg>
+</span>
+<span class="customer-bottom-nav-label">Reward</span>
+</button>
 </nav>
 <style id="customer-bottom-nav-liquid-glass-v2">
 
@@ -11266,7 +11648,7 @@ body:has(#page-customer-sparring:not(.hidden)) main {
 }
 
 
-body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hidden))):not(:has(#page-customer-price:not(.hidden))):not(:has(#page-customer-booking:not(.hidden))):not(:has(#page-customer-sparring:not(.hidden))):not(:has(#page-customer-member:not(.hidden))):not(:has(#page-customer-promo:not(.hidden))) #customer-bottom-nav {
+body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hidden))):not(:has(#page-customer-price:not(.hidden))):not(:has(#page-customer-booking:not(.hidden))):not(:has(#page-customer-sparring:not(.hidden))):not(:has(#page-customer-member:not(.hidden))):not(:has(#page-customer-promo:not(.hidden))):not(:has(#page-customer-loyalty:not(.hidden))) #customer-bottom-nav {
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
@@ -11352,7 +11734,8 @@ body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hi
         'customer-booking',
         'customer-sparring',
         'customer-member',
-        'customer-promo'
+        'customer-promo',
+        'customer-loyalty'
     ]);
 
     window.updateCustomerBottomNav = function(id) {
@@ -27948,7 +28331,7 @@ html body #page-customer-schedule .cs-period-nav:focus-visible{outline:3px solid
 
 <style id="customer-solid-header-v1">
 
-html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
   background:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%) !important;
   background-image:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%) !important;
   -webkit-backdrop-filter:none !important;
@@ -27959,7 +28342,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
   overflow:hidden !important;
   opacity:1 !important;
 }
-html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header)::before{
+html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header)::before{
   background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 55%) !important;
 }
 
@@ -27971,7 +28354,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
 </style>
 <script id="customer-solid-header-v1-js">
 (function(){
-  var SEL='#page-customer-booking .customer-booking-page-head,#page-customer-sparring .customer-booking-page-head,#page-customer-member .customer-member-page-head,#page-customer-schedule .customer-member-page-head,#page-customer-price .customer-booking-page-head,#page-customer-promo .customer-booking-page-head';
+  var SEL='#page-customer-booking .customer-booking-page-head,#page-customer-sparring .customer-booking-page-head,#page-customer-member .customer-member-page-head,#page-customer-schedule .customer-member-page-head,#page-customer-price .customer-booking-page-head,#page-customer-promo .customer-booking-page-head,#page-customer-loyalty .customer-booking-page-head';
   var mask,inner,lastKey='';
   function activeHead(){
     var list=document.querySelectorAll(SEL),vh=window.innerHeight;
@@ -28021,18 +28404,18 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
 <style id="desktop-menu-header-sticky-fix">
 
 @media (min-width:641px){
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty){
     overflow:visible !important;
   }
   html body:not(#_a):not(#_b):not(#_c){ overflow-x:clip !important; overflow-y:visible !important; }
   html body:not(#_a) main{ overflow:visible !important; }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
     position:sticky !important;
     top:16px !important;
     z-index:9990 !important;
     isolation:isolate !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) :is(h1,h2,h3,p,span){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) :is(h1,h2,h3,p,span){
     color:#132a5e !important;
     text-shadow:none !important;
   }
@@ -28094,7 +28477,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     padding-top:0 !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty){
     width:100% !important;
     max-width:none !important;
     margin:0 !important;
@@ -28102,7 +28485,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     box-sizing:border-box !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
     position:sticky !important;
     top:16px !important;
     z-index:9990 !important;
@@ -28122,7 +28505,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     right:auto !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-head-logo,.customer-member-head-logo){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-logo,.customer-member-head-logo){
     flex:0 0 76px !important;
     width:76px !important;
     height:76px !important;
@@ -28132,20 +28515,20 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     align-items:center !important;
     justify-content:center !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
     width:100% !important;
     height:100% !important;
     object-fit:contain !important;
     display:block !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-head-copy,.customer-member-head-copy){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-copy,.customer-member-head-copy){
     order:0 !important;
     min-width:0 !important;
     flex:1 1 auto !important;
     text-align:left !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2{
     display:block !important;
     width:auto !important;
     margin:0 !important;
@@ -28156,7 +28539,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     font-weight:950 !important;
     white-space:normal !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2 span{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2 span{
     display:block !important;
     font-size:.88em !important;
   }
@@ -28525,4 +28908,140 @@ function onPageChange() {
 new MutationObserver(onPageChange).observe(page, { attributes: true, attributeFilter: ['class'] });
 onPageChange();
 </script>
+
+<style id="customer-loyalty-style">
+/* ===== TEAM LOYALTY REWARD ===== */
+#customer-bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+@media(max-width:640px){#customer-bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}#customer-bottom-nav .customer-bottom-nav-label{font-size:7.5px!important;letter-spacing:0!important}}
+body:has(#page-customer-loyalty:not(.hidden)) #customer-bottom-nav{visibility:visible!important;opacity:1!important;pointer-events:auto!important;display:grid!important}
+body:has(#page-customer-loyalty:not(.hidden)) main{padding-bottom:110px!important;margin-top:0!important;padding-top:0!important}
+body:has(#page-customer-loyalty:not(.hidden)) > header{display:none!important;visibility:hidden!important;opacity:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important;pointer-events:none!important}
+html body #page-customer-loyalty,html body #page-customer-loyalty.customer-content-page{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important;overflow:visible!important}
+html body #page-customer-loyalty::before,html body #page-customer-loyalty::after{display:none!important;content:none!important}
+@media(max-width:640px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty{position:relative!important;padding-top:102px!important;padding-left:6px!important;padding-right:6px!important;padding-bottom:112px!important;overflow:visible!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-page-head{position:fixed!important;top:16px!important;left:12px!important;right:12px!important;width:auto!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;z-index:9990!important;isolation:isolate!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:11px!important;min-height:82px!important;padding:10px 13px!important;background:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #fff!important;border-radius:22px!important;box-shadow:0 10px 26px rgba(2,6,23,.22)!important;overflow:hidden!important;opacity:1!important;transform:none!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-head-logo{order:1!important;flex:0 0 58px!important;width:58px!important;height:58px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-head-logo img{width:100%!important;height:100%!important;object-fit:contain!important;display:block!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-head-copy{order:2!important;min-width:0!important;flex:1 1 auto!important;text-align:left!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-page-head h2{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;margin:0!important;color:#132a5e!important;font-size:clamp(.78rem,3.4vw,1.02rem)!important;line-height:1.15!important;letter-spacing:.03em!important;font-weight:950!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-page-head h2 span{display:block!important;font-size:1em!important;color:#132a5e!important}
+}
+@media(max-width:380px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty{padding-top:86px!important;padding-left:3px!important;padding-right:3px!important;padding-bottom:104px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-page-head{top:6px!important;left:9px!important;right:9px!important;min-height:76px!important;gap:9px!important;padding:9px 11px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-loyalty .customer-booking-head-logo{flex-basis:52px!important;width:52px!important;height:52px!important}
+}
+@media(min-width:641px){
+  #page-customer-loyalty .customer-booking-page-head{margin-bottom:14px}
+  #page-customer-loyalty .loy-wrap{max-width:520px;margin:0 auto}
+}
+#page-customer-loyalty .loy-wrap{display:flex;flex-direction:column;gap:12px}
+#page-customer-loyalty .loy-card{background:rgba(255,255,255,.95);border:1px solid #fff;border-radius:18px;padding:14px;box-shadow:0 8px 22px rgba(2,6,23,.14);color:#13224f}
+#page-customer-loyalty .loy-label{display:block;font-size:.72rem;font-weight:900;margin-bottom:6px;color:#132a5e}
+#page-customer-loyalty .loy-row{display:flex;gap:8px}
+#page-customer-loyalty .loy-input{flex:1 1 auto;min-width:0;height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:.9rem;font-weight:700;color:#0f172a;background:#fff;outline:none}
+#page-customer-loyalty .loy-input:focus{border-color:#132a5e;box-shadow:0 0 0 3px rgba(19,42,94,.15)}
+.loy-btn{flex:0 0 auto;height:44px;padding:0 16px;border:0;border-radius:12px;background:#132a5e;color:#fff;font-size:.8rem;font-weight:900;cursor:pointer;white-space:nowrap}
+.loy-btn:active{transform:scale(.97)}
+#page-customer-loyalty .loy-result{margin-top:12px}
+#page-customer-loyalty .loy-hint{font-size:.74rem;font-weight:700;color:#64748b;text-align:center;padding:10px 4px;line-height:1.5}
+#page-customer-loyalty .loy-hint.loy-error{color:#b91c1c}
+#page-customer-loyalty .loy-team{font-size:1rem;font-weight:950;text-align:center;word-break:break-word}
+#page-customer-loyalty .loy-points{text-align:center;font-size:.78rem;font-weight:800;color:#475569;margin:2px 0 10px}
+#page-customer-loyalty .loy-points b{font-size:1.5rem;color:#132a5e;font-weight:950}
+#page-customer-loyalty .loy-stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#page-customer-loyalty .loy-stamp{aspect-ratio:1/1;display:grid;place-items:center;border-radius:50%;border:2px dashed #94a3b8;color:#94a3b8;font-weight:900;font-size:.85rem;background:#f8fafc}
+#page-customer-loyalty .loy-stamp.on{border:2px solid #15803d;background:#dcfce7;color:#15803d;font-size:1.1rem}
+#page-customer-loyalty .loy-progress{text-align:center;font-size:.74rem;font-weight:800;margin:10px 0;color:#334155}
+#page-customer-loyalty .loy-voucher{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:14px;border:1px dashed #94a3b8;background:#f1f5f9}
+#page-customer-loyalty .loy-voucher.on{border:1px solid #f59e0b;background:linear-gradient(135deg,#fffbeb,#fef3c7)}
+#page-customer-loyalty .loy-voucher b{display:block;font-size:.8rem;font-weight:950}
+#page-customer-loyalty .loy-voucher small{display:block;font-size:.66rem;font-weight:700;color:#64748b;margin-top:2px}
+#page-customer-loyalty .loy-meta{text-align:center;font-size:.64rem;font-weight:700;color:#94a3b8;margin-top:8px}
+#page-customer-loyalty .loy-rules-title{font-size:.8rem;font-weight:950;margin-bottom:6px}
+#page-customer-loyalty .loy-rules ul{margin:0;padding-left:18px;font-size:.72rem;font-weight:700;line-height:1.55;color:#334155}
+#page-customer-loyalty .loy-rules li{margin-bottom:3px}
+.loy-voucher-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.loy-voucher-check input{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:#d97706}
+.loy-voucher-check b{display:block;font-size:.82rem;font-weight:900}
+.loy-voucher-check small{display:block;font-size:.68rem;font-weight:700;opacity:.75;margin-top:2px}
+</style>
+<style id="customer-loyalty-poster-style">
+/* ===== POSTER TEAM LOYALTY REWARD (latar dari admin: settings/posterBackground/reward, bawaan latarreward.png) ===== */
+#page-customer-loyalty .loy-poster-box{display:flex;flex-direction:column;gap:6px}
+.loy-poster{--loy-pos-top:60.4%;--loy-logo-left:5%;--loy-logo-size:70%;--loy-logo-maxw:38%;position:relative;width:100%;aspect-ratio:3/1;border-radius:16px;overflow:hidden;background-image:var(--img-latarreward,url('latarreward.png'));background-size:100% 200%;background-position:center top;background-repeat:no-repeat;background-color:#0b1d4d;box-shadow:0 10px 26px rgba(2,6,23,.28);cursor:zoom-in;-webkit-tap-highlight-color:transparent;outline:none}
+.loy-poster:focus-visible{box-shadow:0 0 0 3px rgba(96,165,250,.9),0 10px 26px rgba(2,6,23,.28)}
+.loy-poster-tip{text-align:center;font-size:.62rem;font-weight:800;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.45)}
+/* titik poin: ditempel tepat di atas 5 lingkaran bola pada tiket atas */
+/* bawaan: gambar lama (2 tiket atas-bawah) dibelah dua; atas = pencatat main, bawah = voucher */
+.loy-poster--voucher{background-position:center bottom}
+.loy-poster[hidden]{display:none!important}
+#page-customer-loyalty .loy-poster-box{gap:8px}
+/* logo tim: sisi kiri poster pencatat main (atur lewat --loy-logo-left / --loy-logo-size bila perlu) */
+.loy-logo{position:absolute;left:var(--loy-logo-left);top:50%;height:var(--loy-logo-size);width:auto;max-width:var(--loy-logo-maxw);transform:translateY(-50%);display:none;align-items:center;justify-content:flex-start;overflow:visible;pointer-events:none}
+.loy-logo.show{display:flex}
+.loy-logo img{display:block;flex:0 0 auto;height:100%;width:auto;max-height:100%;max-width:100%;object-fit:contain;object-position:left center;border-radius:0;filter:drop-shadow(0 3px 8px rgba(2,6,23,.45))}
+.loy-logo .logo-loading-spinner{height:38%;width:auto;aspect-ratio:1/1;min-width:0;max-width:none;border-color:rgba(37,99,235,.18);border-top-color:#2563eb}
+.loy-pos{position:absolute;top:var(--loy-pos-top);width:8.2%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+.loy-pos i{position:absolute;inset:0;border-radius:50%;background:transparent;transition:background .25s ease,box-shadow .25s ease}
+.loy-pos svg{position:absolute;right:-6%;top:-6%;width:34%;height:34%;padding:6%;box-sizing:border-box;border-radius:50%;background:#16a34a;border:2px solid #fff;fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:opacity .25s ease,transform .25s ease}
+.loy-poster.has-data .loy-pos.is-off i{background:rgba(248,250,252,.78)}
+.loy-poster.has-data .loy-pos.is-on i{box-shadow:0 0 0 2px rgba(34,197,94,.95),0 0 14px 3px rgba(34,197,94,.55)}
+.loy-poster.has-data .loy-pos.is-on svg{opacity:1;transform:scale(1)}
+/* tampilan diperbesar */
+html.loy-zoom-lock,html.loy-zoom-lock body{overflow:hidden!important}
+#loy-zoom{position:fixed;inset:0;z-index:2147483000;display:none;background:rgba(2,6,23,.92);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#loy-zoom.open{display:block}
+#loy-zoom .loy-zoom-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;padding:56px 12px 24px}
+#loy-zoom .loy-zoom-inner{margin:auto;width:max(100%,860px);max-width:1500px;flex:0 0 auto}
+#loy-zoom .loy-poster{cursor:zoom-out;border-radius:12px}
+#loy-zoom-close{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:12px;z-index:2;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.95);color:#0f172a;font-size:24px;font-weight:900;line-height:1;cursor:pointer}
+#page-customer-loyalty .loy-result .loy-team{font-size:.95rem;letter-spacing:.02em;text-transform:uppercase;color:#132a5e}
+#page-customer-loyalty .loy-result .loy-points{margin:2px 0 8px}
+#page-customer-loyalty .loy-result .loy-progress{margin:8px 0 10px}
+#page-customer-loyalty .loy-poster-box{margin-bottom:2px}
+@media(min-width:641px){#page-customer-loyalty .loy-wrap{max-width:760px}}
+</style>
+<style id="customer-loyalty-top10-style">
+#page-customer-loyalty .loy-top-title{font-size:.9rem;font-weight:950;color:#132a5e}
+#page-customer-loyalty .loy-top-sub{font-size:.66rem;font-weight:700;color:#64748b;margin:2px 0 10px}
+#page-customer-loyalty .loy-top-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#page-customer-loyalty .loy-top-empty{grid-column:1/-1;text-align:center;font-size:.74rem;font-weight:700;color:#64748b;padding:14px 4px}
+#page-customer-loyalty .loy-top-empty.loy-error{color:#b91c1c}
+#page-customer-loyalty .loy-top-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border:1px solid #dbe3f0;border-radius:16px;background:linear-gradient(180deg,#fff,#f1f5fb);color:#132a5e;cursor:pointer;text-align:center;font:inherit;-webkit-tap-highlight-color:transparent;box-shadow:0 4px 12px rgba(2,6,23,.08)}
+#page-customer-loyalty .loy-top-card:active{transform:scale(.97)}
+#page-customer-loyalty .loy-top-card.top1{border-color:#f59e0b;background:linear-gradient(180deg,#fffbeb,#fef3c7)}
+#page-customer-loyalty .loy-top-card.top2{border-color:#94a3b8;background:linear-gradient(180deg,#f8fafc,#e2e8f0)}
+#page-customer-loyalty .loy-top-card.top3{border-color:#d08a4f;background:linear-gradient(180deg,#fff7ed,#fde4cc)}
+#page-customer-loyalty .loy-top-rank{position:absolute;top:6px;left:6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#132a5e;color:#fff;font-size:.7rem;font-weight:950;display:grid;place-items:center}
+#page-customer-loyalty .loy-top-logo{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:#e8eef9;overflow:hidden}
+#page-customer-loyalty .loy-top-logo img{width:100%;height:100%;object-fit:contain;display:block}
+#page-customer-loyalty .loy-top-logo.fallback span{font-size:1.3rem;font-weight:950;color:#132a5e}
+#page-customer-loyalty .loy-top-logo .logo-loading-spinner{width:55%;height:55%}
+#page-customer-loyalty .loy-top-name{font-size:.78rem;font-weight:950;line-height:1.2;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;text-transform:uppercase}
+#page-customer-loyalty .loy-top-pts{font-size:.68rem;font-weight:800;color:#475569}
+#page-customer-loyalty .loy-top-pts b{font-size:1.1rem;color:#132a5e;font-weight:950}
+#page-customer-loyalty .loy-top-dots{display:flex;gap:4px}
+#page-customer-loyalty .loy-top-dots i{width:9px;height:9px;border-radius:50%;background:#cbd5e1}
+#page-customer-loyalty .loy-top-dots i.on{background:#16a34a}
+#page-customer-loyalty .loy-top-v{font-size:.62rem;font-weight:900;color:#b45309;background:#fef3c7;border-radius:99px;padding:2px 8px}
+#page-customer-loyalty .loy-poster-btn{width:100%;margin-top:10px}
+/* popup poster 9:16 */
+#loy-zoom .loy-zoom-scroll{padding:52px 10px 14px}
+#loy-zoom .loy-zoom-inner.is916{width:min(100%,calc((100dvh - 70px) * 9 / 16));max-width:520px}
+.loy-p916{container-type:inline-size;position:relative;width:100%;aspect-ratio:9/16;border-radius:5cqw;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;padding:5cqw 5cqw;box-sizing:border-box;color:#fff;text-align:center;background:radial-gradient(120% 70% at 50% 0%,#1e3f8f 0%,#132a5e 45%,#0b1d4d 100%);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.loy-p916 .p9-head{display:flex;align-items:center;gap:3cqw;align-self:stretch;justify-content:center}
+.loy-p916 .p9-head img{width:13cqw;height:13cqw;object-fit:contain;display:block}
+.loy-p916 .p9-head div{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.loy-p916 .p9-head b{font-size:4.4cqw;font-weight:950;letter-spacing:.04em;line-height:1.1}
+.loy-p916 .p9-head small{font-size:3cqw;font-weight:800;opacity:.8;letter-spacing:.08em}
+.loy-p916 .p9-rank{font-size:3.6cqw;font-weight:950;letter-spacing:.18em;color:#fbbf24}
+.loy-p916 .p9-name{font-size:8cqw;font-weight:950;line-height:1.1;text-transform:uppercase;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.loy-p916 .p9-points{font-size:4cqw;font-weight:800;opacity:.9}
+.loy-p916 .p9-points b{font-size:13cqw;font-weight:950;color:#fff;line-height:1;margin-right:1cqw}
+.loy-p916 .loy-poster{cursor:default;border-radius:3cqw;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.loy-p916 .p9-note{font-size:3.4cqw;font-weight:800;opacity:.92}
+.loy-p916 .p9-foot{font-size:2.9cqw;font-weight:700;opacity:.65;line-height:1.5}
+</style>
 </body></html>
