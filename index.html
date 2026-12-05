@@ -5,7 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>CUSTOMER MINISO</title>
-<meta content="#1d4ed8" name="theme-color"/>
+<meta content="#17616b" name="theme-color"/>
 <meta content="yes" name="mobile-web-app-capable"/>
 <meta content="yes" name="apple-mobile-web-app-capable"/>
 <meta content="default" name="apple-mobile-web-app-status-bar-style"/>
@@ -6374,7 +6374,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
     <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
   </div>
   <div class="customer-booking-head-copy">
-    <h2><span>DAFTAR HARGA</span><span>SANDAGA MINISOCCER</span></h2>
+    <h2><span>Daftar Harga</span><span>Sandaga Minisoccer 1</span></h2>
   </div>
 </div>
 <div class="customer-price-grid">
@@ -6428,7 +6428,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
       <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
     </div>
     <div class="customer-member-head-copy">
-      <h2><span>LIST MEMBER</span><span>SANDAGA MINISOCCER</span></h2>
+      <h2><span>List Member</span><span>Sandaga Minisoccer 1</span></h2>
     </div>
   </div>
   <div class="customer-member-grid" id="customer-member-list">
@@ -6442,7 +6442,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
       <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
     </div>
     <div class="customer-booking-head-copy">
-      <h2><span>BOOKING</span><span>SANDAGA MINISOCCER</span></h2>
+      <h2><span>Booking</span><span>Sandaga Minisoccer 1</span></h2>
     </div>
   </div>
 <form class="customer-booking-clean-form" onsubmit="submitCustomerBooking(event)">
@@ -6584,7 +6584,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
     <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
   </div>
   <div class="customer-booking-head-copy">
-    <h2><span>SPARING</span><span>SANDAGA MINISOCCER</span></h2>
+    <h2><span>Sparing</span><span>Sandaga Minisoccer 1</span></h2>
   </div>
 </div>
 <div class="space-y-3" id="customer-sparring-list">
@@ -6665,7 +6665,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
     <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
   </div>
   <div class="customer-member-head-copy">
-    <h2><span>JADWAL LAPANGAN</span><span>SANDAGA MINISOCCER</span></h2>
+    <h2><span>Jadwal Lapangan</span><span>Sandaga Minisoccer 1</span></h2>
   </div>
 </div>
 <div class="customer-schedule-period-control">
@@ -6695,7 +6695,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
       <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
     </div>
     <div class="customer-booking-head-copy">
-      <h2><span>PROMO</span><span>SANDAGA MINISOCCER</span></h2>
+      <h2><span>Promo</span><span>Sandaga Minisoccer 1</span></h2>
     </div>
   </div>
   <div class="promo-grid" id="customer-promo-list">
@@ -6708,7 +6708,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
       <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
     </div>
     <div class="customer-booking-head-copy">
-      <h2><span>TEAM LOYALTY REWARD</span><span>SANDAGA MINISOCCER</span></h2>
+      <h2><span>Team Loyalty Reward</span><span>Sandaga Minisoccer 1</span></h2>
     </div>
   </div>
   <div class="loy-wrap">
@@ -7352,7 +7352,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const logCount = Object.values(v.voucherLog || {}).filter(t => String(t || '').slice(0,10) >= winStr).length;
             const used = Math.max(0, Math.floor(Number(v.voucherTerpakai || 0)), logCount);
             const earned = Math.floor(poin / LOYALTY_POINTS_TARGET);
-            return { key, nama: String(v.nama || key).trim(), poin, used, earned, available: Math.max(0, earned - used) };
+            return { key, nama: String(v.nama || key).trim(), poin, used, earned, available: Math.max(0, earned - used), last: String(v.terakhirMain || ''), upd: Number(v.updatedAt || 0) };
         }
         function fillLoyaltyLogo(box, names, withFallback) {
             if(!box) return;
@@ -7440,7 +7440,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 return;
             }
             const list = Object.keys(raw).map(k => loyaltyInfoFrom(k, raw[k])).filter(x => x.poin > 0)
-                .sort((a, b) => b.poin - a.poin || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
+                .sort((a, b) => b.poin - a.poin || (a.last === b.last ? 0 : (b.last > a.last ? 1 : -1)) || b.upd - a.upd || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
             loyTopCache = { at: Date.now(), list };
             renderLoyaltyTop(list);
         }
@@ -11511,16 +11511,6 @@ body:has(#page-customer-sparring:not(.hidden)) > .customer-sticky-back[data-back
      5 menu tetap terlihat saat submenu dibuka.
      ========================================================= -->
 <nav aria-label="Navigasi utama" class="customer-bottom-nav" id="customer-bottom-nav">
-<button aria-label="Booking" class="customer-bottom-nav-item" data-page="customer-booking" onclick="showPage('customer-booking')" type="button">
-<span aria-hidden="true" class="customer-bottom-nav-icon">
-<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
-<path d="M6 3.5h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"></path>
-<path d="M8 8h8M8 12h8M8 16h5"></path>
-<path d="M15.5 15.5v4M13.5 17.5h4"></path>
-</svg>
-</span>
-<span class="customer-bottom-nav-label">Booking</span>
-</button>
 <button aria-label="Sparing" class="customer-bottom-nav-item" data-page="customer-sparring" onclick="showPage('customer-sparring')" type="button">
 <span aria-hidden="true" class="customer-bottom-nav-icon">
 <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
@@ -11550,6 +11540,16 @@ body:has(#page-customer-sparring:not(.hidden)) > .customer-sticky-back[data-back
 </svg>
 </span>
 <span class="customer-bottom-nav-label">Jadwal</span>
+</button>
+<button aria-label="Booking" class="customer-bottom-nav-item" data-page="customer-booking" onclick="showPage('customer-booking')" type="button">
+<span aria-hidden="true" class="customer-bottom-nav-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
+<path d="M6 3.5h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"></path>
+<path d="M8 8h8M8 12h8M8 16h5"></path>
+<path d="M15.5 15.5v4M13.5 17.5h4"></path>
+</svg>
+</span>
+<span class="customer-bottom-nav-label">Booking</span>
 </button>
 <button aria-label="Harga" class="customer-bottom-nav-item" data-page="customer-price" onclick="showPage('customer-price')" type="button">
 <span aria-hidden="true" class="customer-bottom-nav-icon">
@@ -23017,12 +23017,12 @@ body:has(#page-customer-member:not(.hidden)) main {
 
   
   body:has(#page-customer-sparring:not(.hidden)) #page-customer-sparring #customer-sparring-list{
-    padding-top:96px !important;
+    padding-top:0 !important;
   }
 
   @media (max-height:700px){
     body:has(#page-customer-sparring:not(.hidden)) #page-customer-sparring #customer-sparring-list{
-      padding-top:92px !important;
+      padding-top:0 !important;
     }
   }
 }
@@ -23034,7 +23034,7 @@ body:has(#page-customer-member:not(.hidden)) main {
     right:9px !important;
   }
   body:has(#page-customer-sparring:not(.hidden)) #page-customer-sparring #customer-sparring-list{
-    padding-top:86px !important;
+    padding-top:0 !important;
   }
 }
 </style>
@@ -29144,5 +29144,162 @@ html body #page-customer-loyalty .loy-card.loy-top{width:100%!important;box-sizi
 .loy-p916 .loy-poster{cursor:default;border-radius:3cqw;flex:0 0 auto;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .loy-p916 .p9-note{font-size:3.4cqw;font-weight:800;opacity:.92}
 .loy-p916 .p9-foot{font-size:2.9cqw;font-weight:700;opacity:.65;line-height:1.5}
+</style>
+<style id="customer-manager-header-dock-v1">
+/* =====================================================================
+   HEADER + DOCK BAR CUSTOMER = GAYA MANAGER (teal, dock bawah, Booking = tombol bulat di tengah)
+   Hanya tampilan. Tidak mengubah JS / data / fungsi menu.
+   ===================================================================== */
+
+/* ---------- HEADER tiap menu (logo + judul) ---------- */
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head{
+  background:linear-gradient(160deg,#1b6f7a,#124c55)!important;
+  color:#fff!important;
+  border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:0 14px 26px -18px rgba(13,58,66,.9)!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:11px!important;box-sizing:border-box!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head::before,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head::after,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head::before,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head::after{
+  display:none!important;content:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-head-logo,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-head-logo{
+  order:1!important;flex:0 0 34px!important;width:34px!important;height:34px!important;
+  max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-head-logo img,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-head-logo img{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:contain!important;display:block!important;filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-head-copy,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-head-copy{
+  order:2!important;flex:1 1 auto!important;min-width:0!important;text-align:left!important;margin:0!important;padding:0!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head h2,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head h2{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+  gap:2px!important;margin:0!important;padding:0!important;text-align:left!important;
+  text-transform:none!important;letter-spacing:-.01em!important;line-height:1.05!important;white-space:normal!important;
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif!important;
+  font-size:19px!important;font-weight:800!important;color:#fff!important;text-shadow:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head h2 span:first-child,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head h2 span:first-child{
+  display:block!important;font-size:19px!important;font-weight:800!important;color:#fff!important;letter-spacing:-.01em!important;text-transform:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head h2 span:last-child,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head h2 span:last-child{
+  display:block!important;font-size:12px!important;font-weight:500!important;color:#bfe0e3!important;letter-spacing:0!important;text-transform:none!important;margin-top:1px!important;
+}
+
+/* HP: header menempel di atas, penuh lebar, sudut bawah membulat (seperti manager) */
+@media (max-width:640px){
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head{
+    position:fixed!important;top:0!important;left:0!important;right:0!important;bottom:auto!important;
+    width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 18px 16px!important;
+    border-radius:0 0 28px 28px!important;overflow:hidden!important;
+    z-index:9990!important;transform:none!important;opacity:1!important;isolation:isolate!important;
+  }
+}
+/* HP: ruang di bawah header baru (tinggi 64px + safe-area) */
+@media (max-width:640px){
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-price,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-member,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-booking,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-sparring,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-schedule,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-promo,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #page-customer-loyalty{
+    padding-top:calc(78px + env(safe-area-inset-top,0px))!important;
+  }
+}
+/* tablet & desktop: tetap di dalam panel, hanya tampilan teal */
+@media (min-width:641px){
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-booking-page-head,
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) .customer-member-page-head{
+    border-radius:24px!important;padding:14px 20px!important;min-height:0!important;
+  }
+}
+
+/* ---------- DOCK BAR: bar putih di bawah, Booking = tombol bulat di tengah ---------- */
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav{
+  position:fixed!important;left:50%!important;right:auto!important;top:auto!important;bottom:0!important;box-sizing:border-box!important;
+  transform:translateX(-50%)!important;
+  width:min(720px,100vw)!important;max-width:100vw!important;min-height:0!important;
+  padding:10px 8px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) 74px repeat(3,minmax(0,1fr))!important;
+  gap:0!important;align-items:end!important;overflow:visible!important;
+  background:#fff!important;border:0!important;border-radius:28px 28px 0 0!important;
+  box-shadow:0 -14px 34px -16px rgba(18,76,85,.35)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav::before,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav::after{
+  display:none!important;content:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item{
+  min-width:0!important;min-height:0!important;margin:0!important;padding:4px 1px!important;gap:3px!important;
+  border:0!important;border-radius:14px!important;background:none!important;box-shadow:none!important;
+  color:#8a9ca1!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item:hover{background:none!important}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item.active{
+  color:#17616b!important;background:none!important;border:0!important;box-shadow:none!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-icon,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-icon svg{
+  width:23px!important;height:23px!important;flex:0 0 23px!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item.active .customer-bottom-nav-icon svg{stroke-width:2.3!important}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-label{
+  font-size:10px!important;font-weight:600!important;letter-spacing:0!important;line-height:1.1!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item.active .customer-bottom-nav-label{font-weight:800!important}
+
+/* Booking = tombol bulat tengah */
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"]{
+  width:62px!important;height:62px!important;margin:-34px auto 0!important;padding:0!important;
+  justify-self:center!important;align-self:end!important;justify-content:center!important;
+  border-radius:50%!important;
+  background:linear-gradient(160deg,#1f7a86,#124c55)!important;color:#fff!important;
+  box-shadow:0 0 0 6px #fff,0 14px 22px -8px rgba(18,76,85,.75)!important;
+  transition:transform .15s ease,box-shadow .15s ease!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"]:active{transform:scale(.94)!important}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"].active{
+  background:linear-gradient(160deg,#1f7a86,#124c55)!important;color:#fff!important;
+  box-shadow:0 0 0 6px #fff,0 0 0 9px rgba(23,97,107,.28),0 14px 22px -8px rgba(18,76,85,.75)!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"] .customer-bottom-nav-icon,
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"] .customer-bottom-nav-icon svg{
+  width:28px!important;height:28px!important;flex:0 0 28px!important;
+}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"] .customer-bottom-nav-icon svg{stroke-width:2.2!important}
+html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-item[data-page="customer-booking"] .customer-bottom-nav-label{
+  position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important;
+}
+@media (max-width:360px){
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav{padding-left:4px!important;padding-right:4px!important;grid-template-columns:repeat(3,minmax(0,1fr)) 70px repeat(3,minmax(0,1fr))!important}
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #customer-bottom-nav .customer-bottom-nav-label{font-size:9px!important}
+}
+</style>
+
+<style id="sparing-naik-ke-atas-v1">
+/* Sparing: hilangkan jarak ganda (padding list 96px + padding halaman) supaya kartu naik tepat di bawah header */
+@media (max-width:640px){
+  body:has(#page-customer-sparring:not(.hidden)) #page-customer-sparring #customer-sparring-list{padding-top:0 !important;margin-top:0 !important;}
+}
 </style>
 </body></html>
