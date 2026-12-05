@@ -29302,4 +29302,33 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g) #custom
   body:has(#page-customer-sparring:not(.hidden)) #page-customer-sparring #customer-sparring-list{padding-top:0 !important;margin-top:0 !important;}
 }
 </style>
+<style id="customer-cream-dock-booking-compact-v1">
+/* 1) Latar customer: cream seperti admin */
+html{background:#fbf2e1 !important;background-image:none !important}
+html body:not(#_a):not(#_b):not(#_c),
+html body.sub-menu-active:not(#_a):not(#_b):not(#_c){background:#fbf2e1 !important;background-color:#fbf2e1 !important;background-image:none !important}
+html body:not(#_a):not(#_b):not(#_c)::before,
+html body:not(#_a):not(#_b):not(#_c)::after{background:transparent !important;background-image:none !important}
+
+/* 2) Dock customer dinaikkan sedikit (seperti admin) */
+@media (max-width:640px){
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h) #customer-bottom-nav{
+    padding-bottom:calc(30px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h) main{padding-bottom:max(var(--cust-dock-pad,0px),0px)}
+}
+
+/* 3) Booking: voucher kosong jangan makan tempat, form dirapatkan agar muat tanpa scroll */
+#page-customer-booking#page-customer-booking#page-customer-booking #cust-voucher-wrap[style*="display:none"],
+#page-customer-booking#page-customer-booking#page-customer-booking #cust-voucher-wrap[style*="display: none"]{display:none !important}
+@media (max-width:640px){
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking form.customer-booking-clean-form{gap:8px !important;padding-bottom:80px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-group-card{padding-top:3px !important;padding-bottom:3px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-group-head{padding-top:5px !important;padding-bottom:4px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-row{min-height:30px !important;padding-top:4px !important;padding-bottom:4px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-field-stack{min-height:0 !important;padding-top:4px !important;padding-bottom:4px !important;gap:3px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-field-stack > .booking-flat-control{min-height:34px !important;height:34px !important;padding-top:5px !important;padding-bottom:5px !important}
+  #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking .booking-submit-btn{min-height:44px !important;height:44px !important;padding-top:4px !important;padding-bottom:4px !important}
+}
+</style>
 </body></html>
