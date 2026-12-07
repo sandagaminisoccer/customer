@@ -30407,3 +30407,26 @@ html body:not(#bh0):not(#bh1):not(#bh2):not(#bh3):not(#bh4):not(#bh5):not(#bh6):
 html body:not(#bh0):not(#bh1):not(#bh2):not(#bh3):not(#bh4):not(#bh5):not(#bh6):not(#bh7):not(#bh8):not(#bh9):not(#bh10):not(#bh11):not(#bh12):not(#bh13):not(#bh14):not(#bh15):not(#bh16):not(#bh17):not(#bh18):not(#bh19):not(#bh20):not(#bh21):not(#bh22):not(#bh23):not(#bh24):not(#bh25):not(#bh26):not(#bh27):not(#bh28):not(#bh29):not(#bh30):not(#bh31):not(#bh32):not(#bh33):not(#bh34):not(#bh35):not(#bh36):not(#bh37):not(#bh38):not(#bh39):not(#bh40):not(#bh41):not(#bh42):not(#bh43):not(#bh44) #page-customer-booking .booking-group-head::after{background:linear-gradient(270deg,transparent,#f59e0b) !important}
 html body:not(#bh0):not(#bh1):not(#bh2):not(#bh3):not(#bh4):not(#bh5):not(#bh6):not(#bh7):not(#bh8):not(#bh9):not(#bh10):not(#bh11):not(#bh12):not(#bh13):not(#bh14):not(#bh15):not(#bh16):not(#bh17):not(#bh18):not(#bh19):not(#bh20):not(#bh21):not(#bh22):not(#bh23):not(#bh24):not(#bh25):not(#bh26):not(#bh27):not(#bh28):not(#bh29):not(#bh30):not(#bh31):not(#bh32):not(#bh33):not(#bh34):not(#bh35):not(#bh36):not(#bh37):not(#bh38):not(#bh39):not(#bh40):not(#bh41):not(#bh42):not(#bh43):not(#bh44) #page-customer-booking .booking-group-head .booking-head-icon{font-size:1.15em !important;line-height:1 !important}
 </style>
+
+<script id="sparing-gap-guard-v7">
+(function(){
+  function fix(){
+    var page=document.getElementById('page-customer-sparring');
+    if(!page||page.classList.contains('hidden')||!window.matchMedia('(max-width:640px)').matches) return;
+    var vw=document.documentElement.clientWidth, gap=16;
+    page.querySelectorAll('.customer-sparring-card,.sparing-final-matched,.sparing-final-empty').forEach(function(c){
+      var r=c.getBoundingClientRect();
+      if(!r.width||(Math.abs(r.left-gap)<1&&Math.abs(vw-gap-r.right)<1)) return;
+      var s=c.style, ml=parseFloat(getComputedStyle(c).marginLeft)||0;
+      s.setProperty('box-sizing','border-box','important');
+      s.setProperty('width',(vw-2*gap)+'px','important');
+      s.setProperty('min-width','0','important');
+      s.setProperty('max-width',(vw-2*gap)+'px','important');
+      s.setProperty('margin-right','0px','important');
+      s.setProperty('margin-left',(ml+gap-r.left)+'px','important');
+    });
+  }
+  setInterval(fix,250);
+})();
+</script>
+<style>@media(max-width:640px){#page-customer-sparring #customer-sparring-list::after{content:"versi 7";display:block;text-align:center;font-size:10px;color:#6b7f83;padding:6px}}</style>
