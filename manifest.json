@@ -1,13 +1,13 @@
 {
-  "name": "CUSTOMER SANDAGA MINISOCCER 1",
-  "short_name": "CUSTOMER",
+  "name": "Booking Lapangan",
+  "short_name": "Booking",
   "description": "Aplikasi booking lapangan online",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#1d4ed8",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "ikon.png",

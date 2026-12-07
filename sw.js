@@ -1,7 +1,7 @@
 // sw.js — Service Worker untuk PWA Booking Lapangan
 // Naikkan angka versi ini setiap kali kamu update tampilan/isi index.html
 // supaya customer otomatis dapat versi terbaru (bukan versi cache lama).
-const CACHE_NAME = 'booking-lapangan-cache-v20';
+const CACHE_NAME = 'booking-lapangan-cache-v3';
 
 // File inti yang di-cache supaya web tetap terbuka walau sinyal lemah.
 const CORE_ASSETS = [
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         const responseClone = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
