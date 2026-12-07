@@ -23810,7 +23810,9 @@ body:has(#page-customer-member:not(.hidden)) main {
       /* 2) Lebar & posisi daftar (pembungkus semua section) dikunci sama. */
       alignToRect(list, navRect);
       /* 3) Lebar & posisi SETIAP kartu (kedua jenis) dikunci sama. */
-      cards.forEach(function(c){ alignToRect(c, navRect); });
+      var vw = document.documentElement.clientWidth;
+      var cardRect = { left: 16, width: vw - 32 }; /* sisakan 16px kiri-kanan seperti Reward */
+      cards.forEach(function(c){ alignToRect(c, cardRect); });
 
       /* 4) Garis potong: ATAS = garis PALING ATAS header (radius atas
             header), BAWAH = garis PALING BAWAH dock (radius bawah dock).
