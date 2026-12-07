@@ -1,6 +1,6 @@
 {
-  "name": "Booking Lapangan",
-  "short_name": "Booking",
+  "name": "Customer Minisoccer",
+  "short_name": "customer",
   "description": "Aplikasi booking lapangan online",
   "start_url": "./index.html",
   "scope": "./",
