@@ -30542,3 +30542,53 @@ html body:not(#_p0):not(#_p1):not(#_p2):not(#_p3):not(#_p4):not(#_p5):not(#_p6):
   html body:not(#_p0):not(#_p1):not(#_p2):not(#_p3):not(#_p4):not(#_p5):not(#_p6):not(#_p7):not(#_p8):not(#_p9):not(#_p10):not(#_p11):not(#_p12):not(#_p13):not(#_p14):not(#_p15):not(#_p16):not(#_p17):not(#_p18):not(#_p19):not(#_p20):not(#_p21):not(#_p22):not(#_p23):not(#_p24):not(#_p25):not(#_p26):not(#_p27):not(#_p28):not(#_p29):not(#_p30):not(#_p31):not(#_p32):not(#_p33) #page-customer-price .customer-price-row .member-price{padding:.3em .85em !important}
 }
 </style>
+
+<style id="sparing-title-oneline-v2">
+/* Judul section Sparing: SELALU 1 baris. Ukuran font diperkecil otomatis oleh skrip di bawah
+   bila teks (font apa pun) masih terlalu lebar untuk layar. */
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4):not(#_s5) #page-customer-sparring #customer-sparring-list .sparing-final-title{
+  white-space:nowrap !important; overflow:visible !important; word-break:keep-all !important;
+}
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4):not(#_s5) #page-customer-sparring #customer-sparring-list .sparing-final-title-wrap > div:last-child{
+  min-width:0 !important; white-space:nowrap !important;
+}
+</style>
+<script id="sparing-title-fit-v2">
+(function(){
+  'use strict';
+  var BUSY=false;
+  function fit(){
+    if(BUSY) return; BUSY=true;
+    try{
+      var list=document.getElementById('customer-sparring-list');
+      if(!list || !list.offsetParent){ return; }
+      list.querySelectorAll('.sparing-final-head').forEach(function(head){
+        var t=head.querySelector('.sparing-final-title');
+        var wrap=head.querySelector('.sparing-final-title-wrap');
+        var cnt=head.querySelector('.sparing-final-count');
+        if(!t||!wrap) return;
+        t.style.removeProperty('font-size');            // mulai dari ukuran CSS normal
+        var gap=parseFloat(getComputedStyle(head).columnGap||getComputedStyle(head).gap)||6;
+        // sisakan ruang: badge hitungan + 2 garis hias (min 6px) + jarak antar elemen
+        var avail=head.clientWidth-(cnt?cnt.offsetWidth:0)-12-gap*3-8;
+        var fs=parseFloat(getComputedStyle(t).fontSize)||14, guard=0;
+        while(wrap.scrollWidth>avail && fs>8 && guard++<60){
+          fs-=0.5;
+          t.style.setProperty('font-size',fs+'px','important');
+        }
+      });
+    }catch(e){}finally{BUSY=false;}
+  }
+  function schedule(){ requestAnimationFrame(function(){ fit(); }); }
+  function init(){
+    var list=document.getElementById('customer-sparring-list');
+    if(list){ new MutationObserver(schedule).observe(list,{childList:true}); }
+    window.addEventListener('resize',schedule);
+    window.addEventListener('orientationchange',schedule);
+    if(document.fonts&&document.fonts.ready){ document.fonts.ready.then(schedule); }
+    document.addEventListener('click',function(){ setTimeout(schedule,60); },true);
+    schedule(); setTimeout(schedule,600); setTimeout(schedule,1500);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
