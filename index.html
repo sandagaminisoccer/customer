@@ -25200,13 +25200,14 @@ body:has(#page-customer-member:not(.hidden)) main {
 #mf-poster.mf-pending .mf-team-contact-number{
     display:block;
     position:relative;
-    top:10px;
-    color:#1f2937;
-    font-family:'Plus Jakarta Sans','Poppins',sans-serif;
-    font-size:clamp(.9rem,4.4vw,1.15rem);
-    font-weight:900;
+    top:9px;
+    color:#0a4a44;
+    font-family:'Anton','Plus Jakarta Sans','Poppins',sans-serif;
+    font-size:clamp(1.05rem,5.4vw,1.4rem);
+    font-weight:400;
+    letter-spacing:.07em;
     line-height:1;
-    text-shadow:none;
+    text-shadow:0 1px 0 rgba(255,244,214,.75);
 }
 
 
@@ -25585,7 +25586,14 @@ body:has(#page-customer-member:not(.hidden)) main {
     }
 
     /* Tampilkan nomor di kotak khusus Cari Lawan */
-    if(teamPhone) teamPhone.textContent = rawPhone || 'Nomor WA belum tersedia';
+    /* Format nomor: dipisah per 4 angka dengan tanda "-" (mis. 0815-4921-7594). +62/62 diubah ke 0. */
+    function fmtPhone4(v){
+      var d = String(v || '').replace(/\D/g, '');
+      if(/^62\d{8,}$/.test(d)) d = '0' + d.slice(2);
+      if(d.length < 8 || d.length > 15) return v;
+      return d.match(/\d{1,4}/g).join('-');
+    }
+    if(teamPhone) teamPhone.textContent = rawPhone ? fmtPhone4(rawPhone) : 'Nomor WA belum tersedia';
     if(teamContact){
       teamContact.classList.toggle('is-empty', !isPending || !rawPhone);
     }
