@@ -30401,6 +30401,31 @@ html body:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):
   box-shadow:0 3px 8px rgba(10,74,68,.35),inset 0 1px 0 rgba(255,255,255,.22);
 }
 </style>
+<style id="sparing-title-ios-fix-v1">
+/* FIX iPhone: judul section Sparing jangan pecah 2 baris / rata kiri.
+   Satu baris, rata tengah, ukuran font mengikuti lebar layar. */
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-title-wrap{
+  flex:0 1 auto !important; min-width:0 !important; max-width:100% !important;
+}
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-title{
+  white-space:nowrap !important; text-align:center !important;
+  font-size:clamp(.6rem,3.15vw,1rem) !important; letter-spacing:.04em !important;
+  -webkit-text-size-adjust:100% !important; text-size-adjust:100% !important;
+}
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-head{
+  gap:6px !important; padding-left:2px !important; padding-right:2px !important;
+}
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-head::before,
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-head::after{
+  min-width:6px !important;
+}
+html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-icon{
+  font-size:clamp(1rem,4.6vw,1.3rem) !important;
+}
+@media(min-width:641px){
+  html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-title{font-size:1.2rem !important}
+}
+</style>
 </body></html>
 <style id="sparing-side-gap-v1">
 /* HP: jarak kiri-kanan kartu Sparing disamakan dengan Reward */
