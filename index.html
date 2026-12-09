@@ -8438,6 +8438,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     status: 'matched',
                     timB: namaBersih,
                     noHpB: noHpBBersih,
+                    waB: noHpBBersih,
+                    waTimB: noHpBBersih,
+                    statusB: 'Non Member',
                     matchedAt: Date.now()
                 });
 
@@ -8446,6 +8449,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     globalCache.sparring[currentKey].status = 'matched';
                     globalCache.sparring[currentKey].timB = namaBersih;
                     globalCache.sparring[currentKey].noHpB = noHpBBersih;
+                    globalCache.sparring[currentKey].waB = noHpBBersih;
+                    globalCache.sparring[currentKey].waTimB = noHpBBersih;
+                    globalCache.sparring[currentKey].statusB = 'Non Member';
                     globalCache.sparring[currentKey].matchedAt = Date.now();
                 }
 
