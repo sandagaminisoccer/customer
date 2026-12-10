@@ -7266,6 +7266,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         // TEAM LOYALTY REWARD
         // - 1 booking lunas tim Non-Member = 1 poin (dihitung oleh web admin dari
         //   transaksi pelunasan yang benar-benar tercatat lunas; member tidak ikut).
+        //   Tim lawan sparing (matched, tanggal & jam sama) juga mendapat poin.
         // - Setiap 5 poin = 1 voucher Rp50.000 untuk booking berikutnya.
         // - Data poin disimpan di node 'loyaltyReward/<kunciTim>' (ditulis admin),
         //   customer hanya membaca data tim yang dicek (bukan seluruh node).
@@ -7504,7 +7505,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 <div class="loy-poster loy-poster--stamp has-data"><span class="loy-logo"></span>${pos}</div>
                 ${info.available > 0 ? '<div class="loy-poster loy-poster--voucher has-data"></div>' : ''}
                 <div class="p9-note">${loyaltyEsc(note)}</div>
-                <div class="p9-foot">1 booking lunas non member = 1 poin · 30 hari terakhir<br>5 poin = voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}</div>
+                <div class="p9-foot">1 booking lunas non member (tim lawan sparing juga dapat) = 1 poin · 30 hari terakhir<br>5 poin = voucher ${loyaltyRp(LOYALTY_VOUCHER_VALUE)}</div>
             </div>`;
             fillLoyaltyLogo(inner.querySelector('.loy-logo'), [info.nama], false);
             zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
