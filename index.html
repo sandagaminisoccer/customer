@@ -30923,7 +30923,7 @@ html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4):not(#_s5) #page-customer-sparr
 
 <script type="module">
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-import { getDatabase, ref, onValue, query, orderByChild, startAt, endAt } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+import { getDatabase, ref, onValue, get, query, orderByChild, startAt, endAt } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
 (function(){
   const cfg={apiKey:"AIzaSyB_Fk-mCS90h0mACN9IVJ2L9PiNbOlS2Q8",authDomain:"miniso1.firebaseapp.com",databaseURL:"https://miniso1-default-rtdb.firebaseio.com",projectId:"miniso1",storageBucket:"miniso1.firebasestorage.app",messagingSenderId:"102176965901",appId:"1:102176965901:web:0f72097a34f5872fd79c44"};
   let db;
@@ -30971,9 +30971,43 @@ import { getDatabase, ref, onValue, query, orderByChild, startAt, endAt } from "
     const sv = onMalam ? {ic:"🌙",lbl:"Malam",jam:"16.00 – 24.00",nama:malam,on:true}
              : onPagi  ? {ic:"☀️",lbl:"Pagi",jam:"08.00 – 16.00",nama:pagi,on:true}
              :           {ic:"☀️",lbl:"Pagi",jam:"08.00 – 16.00",nama:pagi,on:false};
-    box.innerHTML=`<div class="adm-svc${sv.on?" on":""}"><div class="adm-svc-ava">${ava(sv.nama)}</div><div class="adm-svc-txt"><small>${sv.on?"Dilayani oleh":"Admin berikutnya"}</small><b>${esc(sv.nama||"-")}</b><span>${sv.ic} ${sv.lbl} · ${sv.jam}</span></div>${sv.on?'<span class="adm-jaga-badge"><i></i>Sedang jaga</span>':'<span class="adm-jaga-badge off">Akan bertugas</span>'}</div>`;
+    const idk=idKeyOf(sv.nama);
+    box.innerHTML=`<div class="adm-svc${sv.on?" on":""}${idk?" has-id":""}"${idk?` role="button" tabindex="0" data-nama="${esc(sv.nama)}" data-meta="${esc(sv.ic+" "+sv.lbl+" · "+sv.jam)}" aria-label="Lihat ID card ${esc(sv.nama)}"`:""}><div class="adm-svc-ava">${ava(sv.nama)}</div><div class="adm-svc-txt"><small>${sv.on?"Dilayani oleh":"Admin berikutnya"}</small><b>${esc(sv.nama||"-")}</b><span>${sv.ic} ${sv.lbl} · ${sv.jam}</span>${idk?'<em class="adm-svc-id">🪪 Ketuk untuk lihat ID Card</em>':""}</div>${sv.on?'<span class="adm-jaga-badge"><i></i>Sedang jaga</span>':'<span class="adm-jaga-badge off">Akan bertugas</span>'}</div>`;
     box.hidden=false;
+    syncIdCard(sv.nama);
   }
+
+  /* ===== ID card admin: ketuk kartu "Dilayani oleh" -> tampil ID card (data diambil hanya saat diklik) ===== */
+  function idKeyOf(n){const low=String(n||"").trim().toLowerCase();if(!low)return"";for(const [k,x] of Object.entries(namesFb||{})){if(x&&x.idcard&&x.nama&&String(x.nama).trim().toLowerCase()===low)return k}return""}
+  const idCache={};
+  let idLock=null, idOpen=null;
+  function syncIdCard(nama){if(!idOpen)return;const k=idKeyOf(nama);if(!k){closeIdCard();return}const ts=(namesFb[k]&&namesFb[k].idcardTs)||0;if(k!==idOpen.key||ts!==idOpen.ts)openIdCard(nama,"")}
+  function closeIdCard(){idOpen=null;const o=document.getElementById("adm-idc-ov");if(o)o.remove();document.removeEventListener("keydown",idEsc);if(idLock){document.documentElement.style.overflow=idLock.h;document.body.style.overflow=idLock.b;idLock=null}}
+  function idEsc(e){if(e.key==="Escape")closeIdCard()}
+  function openIdCard(nama,meta){
+    const key=idKeyOf(nama);if(!key)return;
+    closeIdCard();
+    const ts=(namesFb[key]&&namesFb[key].idcardTs)||0, ck=key+"_"+ts;
+    idOpen={key:key,ts:ts};
+    const ov=document.createElement("div");ov.id="adm-idc-ov";
+    ov.innerHTML=`<div class="adm-idc-box" role="dialog" aria-modal="true"><div class="adm-idc-img"><div class="adm-idc-msg">Memuat ID card…</div></div></div>`;
+    document.body.appendChild(ov);
+    idLock={h:document.documentElement.style.overflow,b:document.body.style.overflow};document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden";
+    ov.addEventListener("click",e=>{e.stopPropagation();if(!e.target.closest("img"))closeIdCard()});
+    ov.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
+    document.addEventListener("keydown",idEsc);
+    const holder=ov.querySelector(".adm-idc-img");
+    const show=src=>{if(!/^data:image\//.test(src||"")){holder.innerHTML='<div class="adm-idc-msg">ID card belum bisa ditampilkan.</div>';return}const im=new Image();im.alt="ID card "+nama;im.onload=()=>{holder.innerHTML="";holder.appendChild(im)};im.onerror=()=>{holder.innerHTML='<div class="adm-idc-msg">Gambar ID card gagal dimuat.</div>'};im.src=src};
+    if(idCache[ck]){show(idCache[ck]);return}
+    let done=false;
+    const tm=setTimeout(()=>{if(done)return;done=true;holder.innerHTML='<div class="adm-idc-msg">Koneksi lambat. Tutup lalu coba lagi.</div>'},12000);
+    get(ref(db,"adminJagaIdCard/"+key)).then(s=>{if(done)return;done=true;clearTimeout(tm);const v=s.val();if(v&&v.img){idCache[ck]=v.img;show(v.img)}else holder.innerHTML='<div class="adm-idc-msg">ID card belum tersedia.</div>'}).catch(e=>{if(done)return;done=true;clearTimeout(tm);console.warn("adm-idc:",e&&e.message||e);holder.innerHTML='<div class="adm-idc-msg">ID card belum bisa dimuat.</div>'});
+  }
+  (function(){const b=document.getElementById("adm-jaga-card");if(!b)return;
+    const go=t=>{const c=t.closest&&t.closest(".adm-svc.has-id");if(c)openIdCard(c.getAttribute("data-nama"),c.getAttribute("data-meta"))};
+    b.addEventListener("click",e=>go(e.target));
+    b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest&&e.target.closest(".adm-svc.has-id");if(c){e.preventDefault();go(e.target)}}});
+  })();
 
   /* ===== baca data dari Firebase (otomatis ikut perubahan di admin) ===== */
   const bad=e=>{console.warn("adm-jaga:",e&&e.message||e);failed=true;render()};
@@ -31074,6 +31108,21 @@ import { getDatabase, ref, onValue, query, orderByChild, startAt, endAt } from "
 })();
 </script>
 
+<style id="adm-idc-style">
+/* ID card admin: kartu "Dilayani oleh" bisa diketuk */
+html body #adm-jaga-card .adm-svc.has-id{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+html body #adm-jaga-card .adm-svc.has-id:active{transform:scale(.985)}
+.adm-svc-txt em.adm-svc-id{font-style:normal;font-size:.6rem;font-weight:900;color:#1b6f73;margin-top:1px}
+#adm-idc-ov{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:16px!important;background:rgba(8,28,30,.72)!important;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#adm-idc-ov .adm-idc-box{position:relative;width:auto;max-width:92vw;background:transparent;padding:0;text-align:center;box-sizing:border-box}
+#adm-idc-ov .adm-idc-x{position:absolute;top:-14px;right:-10px;z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.35);width:32px;height:32px;border:0;border-radius:50%;background:#e8f2f0;color:#14494c;font-size:.9rem;font-weight:900;cursor:pointer}
+#adm-idc-ov .adm-idc-t{font-size:.7rem;font-weight:900;color:#64898b;letter-spacing:.04em}
+#adm-idc-ov .adm-idc-n{font-size:1.15rem;font-weight:950;color:#0e3638;line-height:1.2;margin-top:2px}
+#adm-idc-ov .adm-idc-m{font-size:.65rem;font-weight:800;color:#64898b;margin:2px 0 .7rem}
+#adm-idc-ov .adm-idc-img{display:flex;align-items:center;justify-content:center;min-height:120px}
+#adm-idc-ov .adm-idc-img img{display:block;max-width:100%;max-width:min(92vw,440px);max-height:86vh;height:auto;border-radius:1rem;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+#adm-idc-ov .adm-idc-msg{font-size:.8rem;font-weight:800;color:#fff;padding:1.5rem .5rem}
+</style>
 <style id="adm-svc-clean-v1">
 /* Kartu admin bertugas: hilangkan bayangan & garis tepi di sekeliling kartu */
 html body #adm-jaga-card .adm-svc,
