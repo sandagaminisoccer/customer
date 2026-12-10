@@ -5989,51 +5989,95 @@ body:has(#page-customer-member:not(.hidden)) > header{
 <style id="booking-data-loader-style">
 #booking-data-loader{
   position:fixed!important;inset:0!important;z-index:1000001!important;
-  display:flex;align-items:center;justify-content:center;padding:22px;
-  background:linear-gradient(160deg,#1b6f7a,#0f4650);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,#1f7d86 0%,#134f58 48%,#0a2f37 100%);
   opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .28s ease,visibility .28s ease;
 }
-#booking-data-loader.is-visible{opacity:1;visibility:visible;pointer-events:auto}
-#booking-data-loader-card{
-  width:min(390px,92vw);box-sizing:border-box;text-align:center;
-  padding:30px 26px 26px;border-radius:28px;
-  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
-  box-shadow:0 24px 70px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+#booking-data-loader.is-visible{opacity:1;visibility:visible;pointer-events:auto;transition:none}
+#booking-data-loader:before,#booking-data-loader:after{
+  content:"";position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;pointer-events:none;
 }
-#booking-data-loader-logo{width:112px;height:112px;object-fit:contain;display:block;margin:0 auto 16px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
-#booking-data-loader-title{margin:0;color:#fff;font-size:clamp(1rem,4.8vw,1.35rem);font-weight:950;letter-spacing:.045em;line-height:1.2}
-#booking-data-loader-subtitle{margin:7px 0 22px;color:rgba(255,255,255,.76);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-#booking-data-loader-progress{height:10px;width:100%;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
-#booking-data-loader-progress-bar{height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,#ffffff,#8fe0d6);box-shadow:0 0 14px rgba(143,224,214,.6);transition:width .16s ease}
-#booking-data-loader-percent{margin-top:9px;color:rgba(255,255,255,.82);font-size:.68rem;font-weight:800;letter-spacing:.04em}
+#booking-data-loader:before{width:300px;height:300px;left:-90px;top:-70px;background:#2dd4bf;animation:bkgFloat 9s ease-in-out infinite}
+#booking-data-loader:after{width:260px;height:260px;right:-80px;bottom:-60px;background:#f59e0b;opacity:.28;animation:bkgFloat 11s ease-in-out infinite reverse}
+@keyframes bkgFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(26px,18px)}}
+#booking-data-loader-card{
+  position:relative;z-index:1;width:min(380px,92vw);box-sizing:border-box;text-align:center;
+  padding:34px 26px 26px;border-radius:30px;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:0 30px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+}
+.bkg-logo-wrap{position:relative;width:132px;height:132px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+.bkg-logo-wrap:before{ /* cincin putar */
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(255,255,255,0) 0deg,#5eead4 120deg,#fbbf24 240deg,rgba(255,255,255,0) 360deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  animation:bkgSpin 1.6s linear infinite;
+}
+.bkg-logo-wrap:after{ /* denyut halus */
+  content:"";position:absolute;inset:10px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.22),rgba(255,255,255,0) 70%);
+  animation:bkgPulse 2s ease-in-out infinite;
+}
+@keyframes bkgSpin{to{transform:rotate(360deg)}}
+@keyframes bkgPulse{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+#booking-data-loader-logo{position:relative;z-index:1;width:92px;height:92px;object-fit:contain;display:block;margin:0;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3))}
+#booking-data-loader-title{margin:0;color:#fff;font-size:clamp(1.05rem,5vw,1.3rem);font-weight:900;letter-spacing:.01em;line-height:1.25}
+#booking-data-loader-subtitle{margin:6px 0 20px;min-height:2.4em;color:rgba(255,255,255,.78);font-size:.8rem;font-weight:600;letter-spacing:.01em;line-height:1.2rem;text-transform:none}
+#booking-data-loader-progress{position:relative;height:8px;width:100%;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+#booking-data-loader-progress-bar{position:relative;height:100%;width:0%;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,#5eead4,#99f6e4 55%,#fde68a);box-shadow:0 0 16px rgba(94,234,212,.7);transition:width .16s ease}
+#booking-data-loader-progress-bar:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.65) 50%,transparent 80%);
+  transform:translateX(-100%);animation:bkgShine 1.4s ease-in-out infinite;
+}
+@keyframes bkgShine{to{transform:translateX(100%)}}
+#booking-data-loader-percent{margin-top:10px;color:#fff;font-size:.78rem;font-weight:800;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.bkg-steps{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.bkg-step{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:.62rem;font-weight:800;color:rgba(255,255,255,.55);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);transition:all .3s ease}
+.bkg-step i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.bkg-step.on{color:#fff;background:rgba(94,234,212,.22);border-color:rgba(94,234,212,.55)}
+.bkg-step.on i{background:#5eead4;opacity:1;box-shadow:0 0 8px #5eead4}
+.bkg-step.done{color:#99f6e4;border-color:rgba(153,246,228,.35)}
+@media (prefers-reduced-motion:reduce){
+  #booking-data-loader:before,#booking-data-loader:after,.bkg-logo-wrap:before,.bkg-logo-wrap:after,#booking-data-loader-progress-bar:after{animation:none}
+}
 </style>
 
 <style id="sandaga-startup-loader-style">
+#sandaga-startup-loader,#sandaga-startup-loader *{font-family:'Plus Jakarta Sans','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
 #sandaga-startup-loader{
   position:fixed!important;inset:0!important;z-index:1000000!important;
-  display:flex;align-items:center;justify-content:center;padding:22px;
-  background:linear-gradient(160deg,#1b6f7a,#0f4650);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  display:flex;align-items:center;justify-content:center;padding:22px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%,#1f7d86 0%,#134f58 48%,#0a2f37 100%);
   opacity:1;visibility:visible;pointer-events:auto;
   transition:opacity .38s ease,visibility .38s ease;
 }
 #sandaga-startup-loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+#sandaga-startup-loader:before,#sandaga-startup-loader:after{content:"";position:absolute;border-radius:50%;filter:blur(60px);opacity:.45;pointer-events:none}
+#sandaga-startup-loader:before{width:300px;height:300px;left:-90px;top:-70px;background:#2dd4bf;animation:bkgFloat 9s ease-in-out infinite}
+#sandaga-startup-loader:after{width:260px;height:260px;right:-80px;bottom:-60px;background:#f59e0b;opacity:.28;animation:bkgFloat 11s ease-in-out infinite reverse}
 #sandaga-startup-card{
-  width:min(390px,92vw);box-sizing:border-box;text-align:center;
-  padding:30px 26px 26px;border-radius:28px;
-  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
-  box-shadow:0 24px 70px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);
-  backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);
+  position:relative;z-index:1;width:min(380px,92vw);box-sizing:border-box;text-align:center;
+  padding:34px 26px 28px;border-radius:30px;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));
+  border:1px solid rgba(255,255,255,.26);
+  box-shadow:0 30px 80px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.28);
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
 }
-#sandaga-startup-logo{width:112px;height:112px;object-fit:contain;display:block;margin:0 auto 16px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.22))}
-#sandaga-startup-title{margin:0;color:#fff;font-size:clamp(1rem,4.8vw,1.35rem);font-weight:950;letter-spacing:.045em;line-height:1.2}
-#sandaga-startup-subtitle{margin:7px 0 22px;color:rgba(255,255,255,.76);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-#sandaga-startup-progress{height:10px;width:100%;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
-#sandaga-startup-progress-bar{height:100%;width:0%;border-radius:inherit;background:linear-gradient(90deg,#ffffff,#8fe0d6);box-shadow:0 0 14px rgba(143,224,214,.6);transition:width .16s ease}
-#sandaga-startup-percent{margin-top:9px;color:rgba(255,255,255,.82);font-size:.68rem;font-weight:800;letter-spacing:.04em}
+#sandaga-startup-logo{position:relative;z-index:1;width:92px;height:92px;object-fit:contain;display:block;margin:0;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3))}
+#sandaga-startup-title{margin:0;color:#fff;font-size:clamp(1.05rem,5vw,1.3rem);font-weight:900;letter-spacing:.01em;line-height:1.25}
+#sandaga-startup-subtitle{margin:6px 0 20px;min-height:1.2rem;color:rgba(255,255,255,.78);font-size:.8rem;font-weight:600;letter-spacing:.01em;line-height:1.2rem;text-transform:none}
+#sandaga-startup-progress{position:relative;height:8px;width:100%;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.25)}
+#sandaga-startup-progress-bar{position:relative;height:100%;width:0%;border-radius:inherit;overflow:hidden;background:linear-gradient(90deg,#5eead4,#99f6e4 55%,#fde68a);box-shadow:0 0 16px rgba(94,234,212,.7);transition:width .16s ease}
+#sandaga-startup-progress-bar:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.65) 50%,transparent 80%);transform:translateX(-100%);animation:bkgShine 1.4s ease-in-out infinite}
+#sandaga-startup-percent{margin-top:10px;color:#fff;font-size:.78rem;font-weight:800;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){
+  #sandaga-startup-loader:before,#sandaga-startup-loader:after,#sandaga-startup-progress-bar:after{animation:none}
+}
 </style>
 
 <style id="customer-price-header-match-member-final">
@@ -6303,15 +6347,16 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 }
 </style>
 <style id="perf-startup-loader-solid">
-#sandaga-startup-loader{background:linear-gradient(160deg,#1b6f7a,#0f4650)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 </head>
 <!-- LOADING AWAL APLIKASI -->
-<div id="sandaga-startup-loader" aria-label="Memuat Sandaga Minisoccer">
+<div id="sandaga-startup-loader" aria-label="Memuat Sandaga Minisoccer" role="status" aria-live="polite">
   <div id="sandaga-startup-card">
-    <img id="sandaga-startup-logo" data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="Sandaga Minisoccer" fetchpriority="high" decoding="async" />
-    <h2 id="sandaga-startup-title">SANDAGA MINISOCCER</h2>
-    <p id="sandaga-startup-subtitle">Menyiapkan aplikasi...</p>
+    <div class="bkg-logo-wrap">
+      <img id="sandaga-startup-logo" data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="Sandaga Minisoccer" fetchpriority="high" decoding="async" />
+    </div>
+    <h2 id="sandaga-startup-title">Sandaga Minisoccer</h2>
+    <p id="sandaga-startup-subtitle">Menyiapkan aplikasi…</p>
     <div id="sandaga-startup-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div id="sandaga-startup-progress-bar"></div>
     </div>
@@ -6346,15 +6391,22 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 </div>
 
 <!-- LOADING DATA BOOKING (dipakai saat menu Booking pertama kali dibuka) -->
-<div id="booking-data-loader" aria-label="Memuat data booking">
+<div id="booking-data-loader" aria-label="Memuat data booking" role="status" aria-live="polite">
   <div id="booking-data-loader-card">
-    <img id="booking-data-loader-logo" data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="Sandaga Minisoccer" />
-    <h2 id="booking-data-loader-title">BOOKING</h2>
-    <p id="booking-data-loader-subtitle">Mengambil data jadwal...</p>
+    <div class="bkg-logo-wrap">
+      <img id="booking-data-loader-logo" data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="Sandaga Minisoccer" />
+    </div>
+    <h2 id="booking-data-loader-title">Menyiapkan Booking</h2>
+    <p id="booking-data-loader-subtitle">Memeriksa jadwal lapangan…</p>
     <div id="booking-data-loader-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div id="booking-data-loader-progress-bar"></div>
     </div>
     <div id="booking-data-loader-percent">0%</div>
+    <div class="bkg-steps" id="booking-data-loader-steps">
+      <span class="bkg-step" data-s="0"><i></i>Jadwal</span>
+      <span class="bkg-step" data-s="1"><i></i>Slot jam</span>
+      <span class="bkg-step" data-s="2"><i></i>Form</span>
+    </div>
   </div>
 </div>
 
@@ -6574,6 +6626,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 </div>
 </div>
 </div>
+<div id="adm-jaga-card" hidden></div>
 <button class="booking-submit-btn" type="submit">KONFIRMASI BOOKING</button>
 <div class="venue-address-card">
   <strong>📍 Sandaga Minisoccer 1</strong>
@@ -7052,6 +7105,17 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         // supaya begitu menu Booking dibuka pertama kali dan data belum sampai,
         // customer melihat loading yang jelas (sama seperti di halaman Sparing/Jadwal)
         // alih-alih dropdown jam yang diam-diam kosong/salah.
+        const BKG_LOADER_TEXT=['Memeriksa jadwal lapangan…','Mencari slot jam yang masih kosong…','Menyiapkan form booking…'];
+        const BKG_LOADER_SLOW='Koneksi sedang lambat, mohon tunggu sebentar…';
+        function setBookingLoaderStage(v){
+            const st = v<35 ? 0 : (v<70 ? 1 : 2);
+            const sub=document.getElementById('booking-data-loader-subtitle');
+            if(sub) sub.textContent=BKG_LOADER_TEXT[st];
+            document.querySelectorAll('#booking-data-loader-steps .bkg-step').forEach((el,i)=>{
+                el.classList.toggle('on',i===st);
+                el.classList.toggle('done',i<st);
+            });
+        }
         let customerBookingLoaderTimer = null;
         let customerBookingLoaderValue = 0;
 
@@ -7064,6 +7128,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             customerBookingLoaderValue=0;
             bar.style.width='0%'; pct.textContent='0%';
             bar.parentElement.setAttribute('aria-valuenow','0');
+            setBookingLoaderStage(0);
             loader.classList.add('is-visible');
             customerBookingLoaderTimer=setInterval(()=>{
                 if(customerBookingLoaderValue<88){
@@ -7074,12 +7139,13 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                     bar.style.width=customerBookingLoaderValue+'%';
                     pct.textContent=Math.round(customerBookingLoaderValue)+'%';
                     bar.parentElement.setAttribute('aria-valuenow',Math.round(customerBookingLoaderValue));
+                    if(customerBookingLoaderValue<88) setBookingLoaderStage(customerBookingLoaderValue);
                 }
                 if(customerBookingLoaderValue>=88 &&
                    !(customerScheduleMemberDataReady && customerScheduleBookingDataReady)){
                     const subtitle=document.getElementById('booking-data-loader-subtitle');
                     if(subtitle){
-                        subtitle.textContent='KONEKSI JARINGAN ANDA SEDANG LAMBAT, MOHON TUNGGU SEBENTAR';
+                        subtitle.textContent=BKG_LOADER_SLOW;
                     }
                 }
             },70);
@@ -7093,7 +7159,8 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             clearInterval(customerBookingLoaderTimer);
             customerBookingLoaderTimer=null;
             const subtitle=document.getElementById('booking-data-loader-subtitle');
-            if(subtitle) subtitle.textContent='Mengambil data jadwal...';
+            if(subtitle) subtitle.textContent='Siap! Membuka booking…';
+            document.querySelectorAll('#booking-data-loader-steps .bkg-step').forEach(el=>{el.classList.remove('on');el.classList.add('done')});
             bar.style.width='100%'; pct.textContent='100%';
             bar.parentElement.setAttribute('aria-valuenow','100');
             setTimeout(()=>loader.classList.remove('is-visible'),220);
@@ -7180,6 +7247,11 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 );
             }
 
+            // Loader Booking dipasang LEBIH DULU (sebelum halaman booking ditampilkan)
+            // agar isi booking sebelumnya tidak sempat terlihat sepersekian detik.
+            if(id === 'customer-booking' && !(customerScheduleMemberDataReady && customerScheduleBookingDataReady)){
+                showCustomerBookingLoader();
+            }
             document.querySelectorAll('main > div').forEach(div => div.classList.add('hidden'));
             const page = document.getElementById('page-' + id);
             if(!page) return;
@@ -7197,9 +7269,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 // belum tentu valid. Begitu data siap, loader hilang otomatis
                 // (lihat maybeHideCustomerBookingLoader() yang dipanggil dari
                 // listener onValue member/booking).
-                if(!(customerScheduleMemberDataReady && customerScheduleBookingDataReady)){
-                    showCustomerBookingLoader();
-                } else {
+                if(customerScheduleMemberDataReady && customerScheduleBookingDataReady){
                     hideCustomerBookingLoader();
                 }
             }
@@ -7285,6 +7355,33 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         }
         function loyaltyRp(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
 
+        // Tanggal main per poin -> format "tgl/bln" (contoh 10/12). Sumber: v.tanggalMain (array/objek, urut lama->baru);
+        // bila belum ada, dipakai v.terakhirMain untuk poin terakhir saja.
+        function loyaltyShortDate(x) {
+            if(x === null || x === undefined || x === '') return '';
+            let d = null;
+            if(typeof x === 'number' || /^\d{10,13}$/.test(String(x))) { const n = Number(x); d = new Date(n < 1e12 ? n * 1000 : n); }
+            else {
+                const m = String(x).match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+                if(m) return String(Number(m[3])).padStart(2,'0') + '/' + String(Number(m[2])).padStart(2,'0');
+                const m2 = String(x).match(/^(\d{1,2})[\/\-](\d{1,2})/);
+                if(m2) return String(Number(m2[1])).padStart(2,'0') + '/' + String(Number(m2[2])).padStart(2,'0');
+                d = new Date(x);
+            }
+            if(!d || isNaN(d)) return '';
+            return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth() + 1).padStart(2,'0');
+        }
+        function loyaltyDatesFrom(v) {
+            v = v || {};
+            const raw = v.tanggalMain || v.riwayatMain || v.tanggal || null;
+            let arr = [];
+            if(Array.isArray(raw)) arr = raw;
+            else if(raw && typeof raw === 'object') arr = Object.keys(raw).sort().map(k => raw[k]);
+            arr = arr.map(loyaltyShortDate).filter(Boolean);
+            if(!arr.length) { const l = loyaltyShortDate(v.terakhirMain); if(l) arr = [l]; }
+            return arr;
+        }
+
         async function fetchLoyalty(name) {
             const key = loyaltyKey(name);
             if(!key) return null;
@@ -7298,7 +7395,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const logCount = Object.values(v.voucherLog || {}).filter(t => String(t || '').slice(0,10) >= winStr).length;
             const used = Math.max(0, Math.floor(Number(v.voucherTerpakai || 0)), logCount);
             const earned = Math.floor(poin / LOYALTY_POINTS_TARGET);
-            return { key, nama: String(v.nama || name).trim(), poin, used, earned, available: Math.max(0, earned - used) };
+            return { key, nama: String(v.nama || name).trim(), poin, used, earned, available: Math.max(0, earned - used), last: String(v.terakhirMain || ''), dates: loyaltyDatesFrom(v) };
         }
 
         let loyaltyLookupToken = 0;
@@ -7359,7 +7456,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const logCount = Object.values(v.voucherLog || {}).filter(t => String(t || '').slice(0,10) >= winStr).length;
             const used = Math.max(0, Math.floor(Number(v.voucherTerpakai || 0)), logCount);
             const earned = Math.floor(poin / LOYALTY_POINTS_TARGET);
-            return { key, nama: String(v.nama || key).trim(), poin, used, earned, available: Math.max(0, earned - used), last: String(v.terakhirMain || ''), upd: Number(v.updatedAt || 0) };
+            return { key, nama: String(v.nama || key).trim(), poin, used, earned, available: Math.max(0, earned - used), last: String(v.terakhirMain || ''), dates: loyaltyDatesFrom(v), upd: Number(v.updatedAt || 0) };
         }
         function fillLoyaltyLogo(box, names, withFallback) {
             if(!box) return;
@@ -7464,8 +7561,11 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             if(!zoom || !inner || !info) return;
             const __rem = info.poin % LOYALTY_POINTS_TARGET;
             const filled = (info.poin > 0 && __rem === 0) ? LOYALTY_POINTS_TARGET : __rem;
-            const dots = Array.from({ length: LOYALTY_POINTS_TARGET }, (_, i) =>
-                `<span class="${i < filled ? 'on' : 'off'}">${i < filled ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>' + (i + 1) + '</b>'}</span>`).join('');
+            const __dts = Array.isArray(info.dates) ? info.dates : [];
+            const dots = Array.from({ length: LOYALTY_POINTS_TARGET }, (_, i) => {
+                const __dt = (i < filled) ? (__dts[__dts.length - filled + i] || '') : '';
+                return `<span class="${i < filled ? 'on' : 'off'}">${i < filled ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>' + (i + 1) + '</b>'}${__dt ? '<em class="p9-d">' + loyaltyEsc(__dt) + '</em>' : ''}</span>`;
+            }).join('');
             if(zoom.parentElement !== document.body) document.body.appendChild(zoom);
             // Voucher sudah tersedia (5 poin): otomatis pakai poster voucher 9:16 dari admin (logo + nama tim saja)
             if(info.available > 0 && window.__loyVcBg) {
@@ -14395,6 +14495,8 @@ body:has(#page-customer-member:not(.hidden)) #customer-bottom-nav{visibility:vis
     bar.style.width=value+'%';
     pct.textContent=Math.round(value)+'%';
     bar.parentElement.setAttribute('aria-valuenow',Math.round(value));
+    const sub=document.getElementById('sandaga-startup-subtitle');
+    if(sub) sub.textContent = value>=100 ? 'Siap! Membuka booking…' : (value<35 ? 'Menyiapkan aplikasi…' : (value<75 ? 'Memuat jadwal & data lapangan…' : 'Hampir selesai…'));
   }
   // Progress bergerak halus menuju 90% (melambat), lalu 100% saat siap.
   const timer=setInterval(function(){
@@ -23291,7 +23393,7 @@ body:has(#page-customer-member:not(.hidden)) main {
           card.style.setProperty('--sp143-header-top-left-radius', headerTopLeftRadius.toFixed(2)+'px');
           card.style.setProperty('--sp143-header-top-right-radius', headerTopRightRadius.toFixed(2)+'px');
           card.style.setProperty('--sp143-dock-bottom-radius', navBottomRadius.toFixed(2)+'px');
-          continue;
+          return;
         }
 
         if(topClip > 0 || bottomOverlap > 0){
@@ -29631,10 +29733,6 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h
 </script>
 <style id="theme-green-loader-no-scrollbar-v1">
 /* LOADING: hijau sesuai tema aplikasi */
-#sandaga-startup-loader{background:linear-gradient(160deg,#1b6f7a,#0f4650)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-#sandaga-startup-card{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.28)!important;box-shadow:0 24px 70px rgba(4,35,41,.45),inset 0 1px 0 rgba(255,255,255,.22)!important}
-#sandaga-startup-progress{background:rgba(255,255,255,.2)!important}
-#sandaga-startup-progress-bar{background:linear-gradient(90deg,#ffffff,#8fe0d6)!important;box-shadow:0 0 14px rgba(143,224,214,.6)!important}
 #schedule-data-loader{background:linear-gradient(160deg,#1b6f7a,#0f4650)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #schedule-data-loader-card{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.28)!important;box-shadow:0 24px 70px rgba(4,35,41,.45),inset 0 1px 0 rgba(255,255,255,.22)!important}
 #schedule-data-loader-progress{background:rgba(255,255,255,.2)!important}
@@ -30427,6 +30525,46 @@ html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #custo
   html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4) #page-customer-sparring #customer-sparring-list .sparing-final-title{font-size:1.2rem !important}
 }
 </style>
+<style id="loy-dot-date-v1">
+/* tanggal main (tgl/bln) di bawah tanda ceklis poster reward */
+#loy-zoom .p9-dots span{position:relative;overflow:visible}
+#loy-zoom .p9-dots span .p9-d{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1.6cqw;font-style:normal;font-family:'Plus Jakarta Sans',sans-serif;font-weight:900;font-size:3.6cqw;line-height:1;letter-spacing:.02em;white-space:nowrap;color:#0a4a44;text-shadow:0 .3cqw .8cqw rgba(255,255,255,.9)}
+</style>
+<style id="adm-svc-style-v2">
+/* v2: foto admin lebih besar & wajah lebih terlihat; kartu selalu satu baris penuh di atas tombol (desktop = grid) */
+html body #page-customer-booking form.customer-booking-clean-form > #adm-jaga-card{grid-column:1 / -1!important;width:100%!important;max-width:none!important;margin:.9rem 0 .7rem 0!important}
+#adm-jaga-card .adm-svc{gap:.9rem;padding:.75rem .9rem}
+#adm-jaga-card .adm-svc-ava{width:92px;height:92px;border-radius:50%;overflow:hidden;box-sizing:border-box;border:3px solid #fff;box-shadow:0 0 0 2px #b8dcd7,0 5px 12px rgba(22,82,85,.22);background:#1b6f73}
+#adm-jaga-card .adm-svc.on .adm-svc-ava{box-shadow:0 0 0 3px #22c55e,0 5px 12px rgba(22,163,74,.28)}
+#adm-jaga-card .adm-svc-ava img{width:100%;height:100%;border:0!important;border-radius:0!important;box-shadow:none!important;object-fit:cover;object-position:50% 18%;transform:scale(1.35);transform-origin:50% 22%}
+#adm-jaga-card .adm-svc-ava span{border:0!important;box-shadow:none!important;border-radius:0!important;font-size:2rem}
+#adm-jaga-card .adm-svc-txt small{font-size:.66rem}
+#adm-jaga-card .adm-svc-txt b{font-size:1.2rem}
+#adm-jaga-card .adm-svc-txt span{font-size:.68rem}
+#adm-jaga-card .adm-svc .adm-jaga-badge{font-size:.64rem;padding:.25rem .7rem}
+@media(min-width:901px){
+  #adm-jaga-card .adm-svc-ava{width:104px;height:104px}
+  #adm-jaga-card .adm-svc-txt b{font-size:1.4rem}
+  #adm-jaga-card .adm-svc-txt small,#adm-jaga-card .adm-svc-txt span{font-size:.78rem}
+}
+</style>
+<style id="adm-svc-style-v3">
+/* v3: jam satu baris, foto 80px, jarak ke kartu Pembayaran dirapatkan */
+html body #page-customer-booking form.customer-booking-clean-form > #adm-jaga-card{margin:.3rem 0 .5rem 0!important}
+#adm-jaga-card .adm-svc{gap:.75rem;padding:.65rem .8rem}
+#adm-jaga-card .adm-svc-ava{width:80px;height:80px}
+#adm-jaga-card .adm-svc-txt{flex:1 1 auto;min-width:0}
+#adm-jaga-card .adm-svc-txt b{font-size:1.1rem}
+#adm-jaga-card .adm-svc-txt small{font-size:.62rem}
+#adm-jaga-card .adm-svc-txt span{font-size:.62rem;white-space:nowrap;letter-spacing:-.01em}
+#adm-jaga-card .adm-svc .adm-jaga-badge{font-size:.58rem;padding:.22rem .55rem;white-space:nowrap}
+@media(max-width:380px){#adm-jaga-card .adm-svc-ava{width:70px;height:70px}#adm-jaga-card .adm-svc-txt span{font-size:.56rem}}
+@media(min-width:901px){
+  #adm-jaga-card .adm-svc-ava{width:96px;height:96px}
+  #adm-jaga-card .adm-svc-txt b{font-size:1.35rem}
+  #adm-jaga-card .adm-svc-txt small,#adm-jaga-card .adm-svc-txt span{font-size:.76rem}
+}
+</style>
 </body></html>
 <style id="sparing-side-gap-v1">
 /* HP: jarak kiri-kanan kartu Sparing disamakan dengan Reward */
@@ -30593,3 +30731,241 @@ html body:not(#_s1):not(#_s2):not(#_s3):not(#_s4):not(#_s5) #page-customer-sparr
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();
 </script>
+
+<!-- ===== ADMIN BERTUGAS (kartu di halaman Booking) — data sinkron dengan jadwal jaga di aplikasi admin ===== -->
+<style id="adm-svc-style-v1">
+/* Admin bertugas: kartu ringkas "Dilayani oleh" tepat di atas tombol Konfirmasi Booking */
+#adm-jaga-card{margin:.9rem 0 .7rem 0}
+.adm-svc{display:flex;align-items:center;gap:.7rem;padding:.6rem .75rem;border-radius:1rem;background:linear-gradient(135deg,#ffffff,#eefaf8);border:1px solid #cfe7e3;box-shadow:0 6px 16px rgba(22,82,85,.08)}
+.adm-svc.on{background:linear-gradient(135deg,#f3fff8,#eafaf3);border-color:#86e0b2}
+.adm-svc-ava{flex:0 0 auto;width:52px;height:52px;border-radius:50%}
+.adm-svc-ava img,.adm-svc-ava span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 2px #b8dcd7,0 3px 8px rgba(22,82,85,.18);background:linear-gradient(135deg,#1b6f73,#14494c);color:#fff;font-size:1.2rem;font-weight:950}
+.adm-svc.on .adm-svc-ava img,.adm-svc.on .adm-svc-ava span{box-shadow:0 0 0 2px #22c55e,0 3px 8px rgba(22,163,74,.25)}
+.adm-svc-txt{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;gap:1px;text-align:left}
+.adm-svc-txt small{font-size:.58rem;font-weight:800;color:#64898b;letter-spacing:.03em}
+.adm-svc-txt b{font-size:.98rem;font-weight:950;color:#0e3638;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-svc-txt span{font-size:.58rem;font-weight:800;color:#64898b}
+.adm-svc .adm-jaga-badge{flex:0 0 auto;font-size:.58rem;padding:.2rem .6rem}
+@media(min-width:901px){#adm-jaga-card{max-width:520px;margin-left:auto;margin-right:auto;width:100%}}
+</style>
+<style id="adm-jaga-style">
+#adm-jaga-card{margin:0 0 .85rem 0}
+#adm-jaga-card[hidden]{display:none!important}
+.adm-jaga{position:relative;background:linear-gradient(135deg,#ffffff,#eefaf8);border:1px solid #cfe7e3;border-top:4px solid #f59e0b;border-radius:1.1rem;box-shadow:0 10px 24px rgba(22,82,85,.10);padding:.7rem .75rem .6rem}
+.adm-jaga-title{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.55rem}
+.adm-jaga-title b{font-size:.8rem;font-weight:950;color:#14494c;letter-spacing:.02em}
+.adm-jaga-title small{font-size:.58rem;font-weight:800;color:#64898b}
+.adm-jaga-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.adm-jaga-grid.one{grid-template-columns:1fr;justify-items:center}
+.adm-jaga-grid.one .adm-jaga-item{width:100%;max-width:340px;padding:.8rem .5rem .7rem}
+.adm-jaga-grid.one .adm-jaga-name{font-size:1.05rem}
+.adm-jaga-grid.one .adm-jaga-shift{font-size:.68rem}
+.adm-jaga-grid.one .adm-jaga-jam{font-size:.66rem}
+.adm-jaga-grid.one .adm-jaga-badge{font-size:.62rem;padding:.18rem .65rem}
+.adm-jaga-ava span{font-size:3rem!important}
+.adm-jaga-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.25rem;padding:.6rem .35rem .55rem;border-radius:.95rem;background:#f7fbfa;border:1px solid #d9ece9;min-width:0}
+.adm-jaga-item.on{background:linear-gradient(180deg,#ecfdf3,#f7fffb);border-color:#6ee7a8;box-shadow:0 0 0 2px rgba(34,197,94,.14)}
+.adm-jaga-shift{font-size:.58rem;font-weight:900;color:#166266;letter-spacing:.03em}
+.adm-jaga-ava{position:relative;width:128px;height:128px;border-radius:50%;flex:0 0 auto}
+.adm-jaga-ava img,.adm-jaga-ava span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 2px #b8dcd7,0 4px 10px rgba(22,82,85,.18);box-sizing:border-box}
+.adm-jaga-ava span{background:linear-gradient(135deg,#1b6f73,#14494c);color:#fff;font-size:1.5rem;font-weight:950}
+.adm-jaga-item.on .adm-jaga-ava img,.adm-jaga-item.on .adm-jaga-ava span{box-shadow:0 0 0 2px #22c55e,0 4px 10px rgba(22,163,74,.25)}
+.adm-jaga-name{font-size:.82rem;font-weight:950;color:#0e3638;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-jaga-jam{font-size:.56rem;font-weight:800;color:#64898b}
+.adm-jaga-badge{font-size:.54rem;font-weight:950;color:#fff;background:#16a34a;border-radius:999px;padding:.12rem .5rem;display:inline-flex;align-items:center;gap:.25rem}
+.adm-jaga-badge i{width:6px;height:6px;border-radius:50%;background:#fff;animation:admJagaPulse 1.4s infinite}
+@keyframes admJagaPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.adm-jaga-badge.off{background:#e2ecea;color:#64898b}
+.adm-jaga-week{margin-top:.5rem;border-top:1px dashed #cfe7e3;padding-top:.35rem}
+.adm-jaga-week summary{cursor:pointer;list-style:none;font-size:.62rem;font-weight:900;color:#166266;text-align:center;padding:.2rem 0}
+.adm-jaga-week summary::-webkit-details-marker{display:none}
+.adm-jaga-week summary:after{content:" ▾"}
+.adm-jaga-week[open] summary:after{content:" ▴"}
+.adm-jaga-row{display:grid;grid-template-columns:3.2rem 1fr 1fr;align-items:center;gap:.35rem;padding:.3rem 0;border-bottom:1px solid #eef5f3;font-size:.62rem;font-weight:800;color:#14494c}
+.adm-jaga-row:last-child{border-bottom:0}
+.adm-jaga-row.today{background:#fff7e0;border-radius:.5rem;padding-left:.25rem}
+.adm-jaga-row .p{display:flex;align-items:center;gap:.3rem;min-width:0}
+.adm-jaga-row .p em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm-jaga-mini{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1px solid #b8dcd7;background:#1b6f73;color:#fff;font-size:.55rem;font-weight:950;display:inline-flex;align-items:center;justify-content:center}
+.adm-jaga-head{font-size:.52rem;color:#64898b;font-weight:900;letter-spacing:.04em}
+</style>
+<style id="booking-desktop-scroll-fix-v1">
+/* FIX desktop: halaman Booking tidak boleh dikunci setinggi layar.
+   Sebelumnya tinggi halaman dipaksa (100dvh - 38px) dan form boleh menyusut (flex:1 1 0; min-height:0),
+   sehingga saat kartu "Admin Bertugas" tampil, form terjepit dan kartu alamat terpotong/tidak terjangkau.
+   Sekarang tinggi halaman mengikuti isi (minimal setinggi layar) sehingga bisa di-scroll sampai alamat. */
+@media (min-width:901px){
+  html body:not(#bkscr0):not(#bkscr1):not(#bkscr2):not(#bkscr3):not(#bkscr4):not(#bkscr5):not(#bkscr6):not(#bkscr7):not(#bkscr8):not(#bkscr9):not(#bkscr10):not(#bkscr11):not(#bkscr12):not(#bkscr13):not(#bkscr14):not(#bkscr15):not(#bkscr16):not(#bkscr17):not(#bkscr18):not(#bkscr19):not(#bkscr20):not(#bkscr21):not(#bkscr22):not(#bkscr23):not(#bkscr24):not(#bkscr25):not(#bkscr26):not(#bkscr27):not(#bkscr28):not(#bkscr29):not(#bkscr30):not(#bkscr31):not(#bkscr32):not(#bkscr33):not(#bkscr34):not(#bkscr35):not(#bkscr36):not(#bkscr37):not(#bkscr38):not(#bkscr39) #page-customer-booking{height:auto !important;min-height:calc(100vh - 38px) !important;min-height:calc(100dvh - 38px) !important;padding-bottom:28px !important}
+  html body:not(#bkscr0):not(#bkscr1):not(#bkscr2):not(#bkscr3):not(#bkscr4):not(#bkscr5):not(#bkscr6):not(#bkscr7):not(#bkscr8):not(#bkscr9):not(#bkscr10):not(#bkscr11):not(#bkscr12):not(#bkscr13):not(#bkscr14):not(#bkscr15):not(#bkscr16):not(#bkscr17):not(#bkscr18):not(#bkscr19):not(#bkscr20):not(#bkscr21):not(#bkscr22):not(#bkscr23):not(#bkscr24):not(#bkscr25):not(#bkscr26):not(#bkscr27):not(#bkscr28):not(#bkscr29):not(#bkscr30):not(#bkscr31):not(#bkscr32):not(#bkscr33):not(#bkscr34):not(#bkscr35):not(#bkscr36):not(#bkscr37):not(#bkscr38):not(#bkscr39) #page-customer-booking form.customer-booking-clean-form{flex:1 0 auto !important;height:auto !important;min-height:calc(100vh - 190px) !important;min-height:calc(100dvh - 190px) !important;overflow:visible !important}
+  html body:not(#bkscr0):not(#bkscr1):not(#bkscr2):not(#bkscr3):not(#bkscr4):not(#bkscr5):not(#bkscr6):not(#bkscr7):not(#bkscr8):not(#bkscr9):not(#bkscr10):not(#bkscr11):not(#bkscr12):not(#bkscr13):not(#bkscr14):not(#bkscr15):not(#bkscr16):not(#bkscr17):not(#bkscr18):not(#bkscr19):not(#bkscr20):not(#bkscr21):not(#bkscr22):not(#bkscr23):not(#bkscr24):not(#bkscr25):not(#bkscr26):not(#bkscr27):not(#bkscr28):not(#bkscr29):not(#bkscr30):not(#bkscr31):not(#bkscr32):not(#bkscr33):not(#bkscr34):not(#bkscr35):not(#bkscr36):not(#bkscr37):not(#bkscr38):not(#bkscr39) #page-customer-booking form.customer-booking-clean-form .venue-address-card{flex:0 0 auto !important;height:auto !important;min-height:max-content !important;overflow:visible !important}
+  html body:not(#bkscr0):not(#bkscr1):not(#bkscr2):not(#bkscr3):not(#bkscr4):not(#bkscr5):not(#bkscr6):not(#bkscr7):not(#bkscr8):not(#bkscr9):not(#bkscr10):not(#bkscr11):not(#bkscr12):not(#bkscr13):not(#bkscr14):not(#bkscr15):not(#bkscr16):not(#bkscr17):not(#bkscr18):not(#bkscr19):not(#bkscr20):not(#bkscr21):not(#bkscr22):not(#bkscr23):not(#bkscr24):not(#bkscr25):not(#bkscr26):not(#bkscr27):not(#bkscr28):not(#bkscr29):not(#bkscr30):not(#bkscr31):not(#bkscr32):not(#bkscr33):not(#bkscr34):not(#bkscr35):not(#bkscr36):not(#bkscr37):not(#bkscr38):not(#bkscr39) #page-customer-booking.hidden{display:none !important}
+}
+</style>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { getDatabase, ref, onValue, query, orderByChild, startAt, endAt } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+(function(){
+  const cfg={apiKey:"AIzaSyB_Fk-mCS90h0mACN9IVJ2L9PiNbOlS2Q8",authDomain:"miniso1.firebaseapp.com",databaseURL:"https://miniso1-default-rtdb.firebaseio.com",projectId:"miniso1",storageBucket:"miniso1.firebasestorage.app",messagingSenderId:"102176965901",appId:"1:102176965901:web:0f72097a34f5872fd79c44"};
+  let db;
+  try{db=getDatabase(getApps().length?getApp():initializeApp(cfg))}catch(e){console.warn("adm-jaga: firebase gagal",e);return}
+
+  /* jam shift: pagi 08.00–16.00, malam 16.00–24.00 */
+  const PAGI=[8,16], MALAM=[16,24];
+  const ANCHOR="2026-08-12", NOV="2026-11-01";
+  const esc=v=>String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const keyOf=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const addDays=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+
+  let namesFb={}, defaultsFb={}, savedFb={}, ready={names:false,def:false,saved:false}, failed=false;
+
+  /* ===== logika jadwal default — SAMA dengan aplikasi admin ===== */
+  function nov26(k){if(!k||k<NOV)return null;if(k===NOV)return{pagi:"Jauzha",malam:"Alimin"};const d=Math.round((new Date(k+"T00:00:00")-new Date("2026-11-02T00:00:00"))/864e5);const w=Math.floor(d/7);return w%2===0?{pagi:"Alimin",malam:"Jauzha"}:{pagi:"Jauzha",malam:"Alimin"}}
+  function defList(){const out=[];Object.entries(defaultsFb||{}).forEach(([k,x])=>{if(x&&x.mulai&&x.pagi&&x.malam)out.push({id:k,mulai:String(x.mulai),pagi:String(x.pagi),malam:String(x.malam),bergantian:x.bergantian!==false,ts:Number(x.timestamp||0)})});out.sort((p,q)=>p.mulai<q.mulai?-1:p.mulai>q.mulai?1:p.ts-q.ts);return out}
+  function defFor(k){let f=null;for(const c of defList()){if(c.mulai<=k)f=c;else break}return f}
+  function weekDiff(a,b){const mon=x=>{const d=new Date(x+"T00:00:00");d.setDate(d.getDate()-((d.getDay()+6)%7));return d};return Math.round((mon(b)-mon(a))/6048e5)}
+  function defaultShift(k,shift){
+    const cfg=defFor(k);
+    if(!cfg||cfg.mulai<NOV){const n=nov26(k);if(n)return shift==="pagi"?n.pagi:n.malam}
+    if(cfg){const diff=k>=NOV?weekDiff(cfg.mulai,k):Math.round((new Date(k+"T00:00:00")-new Date(cfg.mulai+"T00:00:00"))/864e5);const sw=cfg.bergantian&&Math.abs(diff)%2===1;if(shift==="pagi")return sw?cfg.malam:cfg.pagi;return sw?cfg.pagi:cfg.malam}
+    const sw=Math.abs(Math.round((new Date(k+"T00:00:00")-new Date(ANCHOR+"T00:00:00"))/864e5))%2===1;
+    if(shift==="pagi")return sw?"Alfi":"Zikri";return sw?"Zikri":"Alfi";
+  }
+  function saved(k,shift){const f=Object.values(savedFb||{}).find(x=>x&&x.tanggal===k&&x.shift===shift);return f&&f.nama?f.nama:""}
+  const who=(k,shift)=>saved(k,shift)||defaultShift(k,shift);
+  function foto(n){const low=String(n||"").trim().toLowerCase();const e=Object.values(namesFb||{}).find(x=>x&&x.foto&&x.nama&&String(x.nama).trim().toLowerCase()===low);return e?e.foto:""}
+  const ava=n=>{const f=foto(n);return f?`<img src="${f}" alt="${esc(n)}" loading="lazy">`:`<span>${esc(String(n||"?").charAt(0).toUpperCase())}</span>`};
+  const mini=n=>{const f=foto(n);return f?`<img class="adm-jaga-mini" src="${f}" alt="">`:`<span class="adm-jaga-mini">${esc(String(n||"?").charAt(0).toUpperCase())}</span>`};
+
+  function render(){
+    const box=document.getElementById("adm-jaga-card");if(!box)return;
+    if(failed&&!ready.names){box.hidden=true;return}
+    const now=new Date(), today=keyOf(now), h=now.getHours()+now.getMinutes()/60;
+    const onPagi=h>=PAGI[0]&&h<PAGI[1], onMalam=h>=MALAM[0]&&h<MALAM[1];
+    const pagi=who(today,"pagi"), malam=who(today,"malam");
+    const tgl=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short"});
+    const item=(ic,lbl,jam,nama,on)=>`<div class="adm-jaga-item${on?" on":""}"><div class="adm-jaga-shift">${ic} ${lbl}</div><div class="adm-jaga-ava">${ava(nama)}</div><div class="adm-jaga-name">${esc(nama||"-")}</div><div class="adm-jaga-jam">${jam}</div>${on?'<span class="adm-jaga-badge"><i></i>Sedang jaga</span>':'<span class="adm-jaga-badge off">Akan bertugas</span>'}</div>`;
+    /* hanya tampilkan 1 admin: yang sedang bertugas (00.00–08.00 belum ada shift berjalan -> tampilkan shift pagi berikutnya) */
+    const cur = onMalam ? item("🌙","MALAM","16.00 – 24.00",malam,true)
+              : onPagi  ? item("☀️","PAGI","08.00 – 16.00",pagi,true)
+              :           item("☀️","PAGI","08.00 – 16.00",pagi,false);
+    const sv = onMalam ? {ic:"🌙",lbl:"Malam",jam:"16.00 – 24.00",nama:malam,on:true}
+             : onPagi  ? {ic:"☀️",lbl:"Pagi",jam:"08.00 – 16.00",nama:pagi,on:true}
+             :           {ic:"☀️",lbl:"Pagi",jam:"08.00 – 16.00",nama:pagi,on:false};
+    box.innerHTML=`<div class="adm-svc${sv.on?" on":""}"><div class="adm-svc-ava">${ava(sv.nama)}</div><div class="adm-svc-txt"><small>${sv.on?"Dilayani oleh":"Admin berikutnya"}</small><b>${esc(sv.nama||"-")}</b><span>${sv.ic} ${sv.lbl} · ${sv.jam}</span></div>${sv.on?'<span class="adm-jaga-badge"><i></i>Sedang jaga</span>':'<span class="adm-jaga-badge off">Akan bertugas</span>'}</div>`;
+    box.hidden=false;
+  }
+
+  /* ===== baca data dari Firebase (otomatis ikut perubahan di admin) ===== */
+  const bad=e=>{console.warn("adm-jaga:",e&&e.message||e);failed=true;render()};
+  onValue(ref(db,"adminJagaNames"),s=>{namesFb=s.val()||{};ready.names=true;render()},bad);
+  onValue(ref(db,"adminJagaDefault"),s=>{defaultsFb=s.val()||{};ready.def=true;render()},e=>{console.warn("adm-jaga default:",e&&e.message||e)});
+  let unsub=null, subKey="";
+  function subSaved(){
+    const t=new Date(), k=keyOf(t); if(k===subKey)return; subKey=k;
+    if(unsub){try{unsub()}catch(_){}}
+    const q=query(ref(db,"adminJaga"),orderByChild("tanggal"),startAt(k),endAt(keyOf(addDays(t,8))));
+    unsub=onValue(q,s=>{savedFb=s.val()||{};ready.saved=true;render()},e=>{console.warn("adm-jaga jadwal:",e&&e.message||e)});
+  }
+  subSaved();
+  /* perbarui hanya saat pergantian shift (00.00, 08.00, 16.00) — tanpa polling tiap menit */
+  let shiftTimer=null;
+  function scheduleShift(){
+    if(shiftTimer)clearTimeout(shiftTimer);
+    const now=new Date(), next=new Date(now);
+    const h=now.getHours();
+    const nh=[8,16,24].find(x=>x>h);
+    next.setHours(nh,0,2,0); /* +2 detik agar pasti sudah lewat batas jam */
+    shiftTimer=setTimeout(()=>{subSaved();render();scheduleShift()},Math.max(next-now,1000));
+  }
+  scheduleShift();
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden){subSaved();render();scheduleShift()}});
+})();
+</script>
+
+<style id="header-uniform-dock-align-final">
+/* HEADER SERAGAM (desktop >=901px; dock = sidebar kiri, top:16px)
+   Atur tinggi lewat --hdr-h. Tepi atas header = --hdr-top = tepi atas dock. */
+:root{--hdr-h:64px;--hdr-top:16px;--hdr-radius:26px;--hdr-logo:40px}
+@media (min-width:901px){
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39){padding-top:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) main{margin-top:0!important;padding-top:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty){margin-top:0!important;padding-top:0!important;border-top-width:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) #page-customer-price .customer-price-card{margin-top:0!important;padding-top:0!important;border-top-width:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head){
+    position:sticky!important;top:var(--hdr-top)!important;z-index:9990!important;
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
+    box-sizing:border-box!important;
+    height:var(--hdr-h)!important;min-height:var(--hdr-h)!important;max-height:var(--hdr-h)!important;
+    width:100%!important;max-width:none!important;
+    margin:calc(var(--hdr-top) + var(--hdr-fix,0px)) 0 12px!important;
+    padding:0 18px!important;border-radius:var(--hdr-radius)!important;
+    transform:none!important;left:auto!important;right:auto!important;overflow:hidden!important;
+  }
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo){
+    flex:0 0 var(--hdr-logo)!important;width:var(--hdr-logo)!important;height:var(--hdr-logo)!important;
+    margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  }
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
+    width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;display:block!important;
+  }
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-copy,.customer-member-head-copy){
+    flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important;
+  }
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2{
+    display:block!important;margin:0!important;padding:0!important;width:auto!important;
+    text-align:left!important;font-size:1.2rem!important;line-height:1.1!important;letter-spacing:0!important;
+  }
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span{display:block!important;margin:0!important;padding:0!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span + span{font-size:.72rem!important;font-weight:600!important;letter-spacing:0!important}
+}
+</style>
+<script id="header-uniform-dock-align-final-script">
+/* Pengaman: koreksi otomatis bila masih ada offset dari elemen lain, supaya
+   tepi atas header tepat di --hdr-top (sama dengan tepi atas dock). */
+(function(){
+  var PAGES=['page-customer-sparring','page-customer-member','page-customer-schedule','page-customer-booking','page-customer-price','page-customer-promo','page-customer-loyalty'];
+  var HEAD='.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header';
+  var raf=0;
+  function fix(){
+    raf=0;
+    var desktop=window.innerWidth>=901;
+    PAGES.forEach(function(id){
+      var p=document.getElementById(id); if(!p) return;
+      var h=p.querySelector(HEAD); if(!h) return;
+      if(!desktop){h.style.removeProperty('--hdr-fix');return}
+      if(p.classList.contains('hidden')) return;
+      /* Ukur dari container halaman (BUKAN header yang sticky) supaya hasilnya tidak
+         terpengaruh scroll maupun margin header sendiri. Koreksi dibatasi rentang wajar:
+         nilai besar berarti ada elemen lain yang sementara menempati ruang, bukan offset asli. */
+      var want=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-top'))||16;
+      var docTop=p.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0);
+      var d=want-(docTop+want);
+      if(!isFinite(d)||Math.abs(d)>30) d=0;
+      h.style.setProperty('--hdr-fix',d.toFixed(2)+'px');
+    });
+  }
+  function sched(){ if(!raf) raf=requestAnimationFrame(fix); }
+  window.addEventListener('resize',sched);
+  window.addEventListener('load',function(){sched();setTimeout(sched,400);setTimeout(sched,1200);setTimeout(sched,2500);setTimeout(sched,5000)});
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#customer-bottom-nav')){setTimeout(sched,30);setTimeout(sched,350)} });
+  var mo=new MutationObserver(sched);
+  PAGES.forEach(function(id){var p=document.getElementById(id); if(p) mo.observe(p,{attributes:true,attributeFilter:['class']})});
+  sched();
+})();
+</script>
+
+<style id="adm-svc-clean-v1">
+/* Kartu admin bertugas: hilangkan bayangan & garis tepi di sekeliling kartu */
+html body #adm-jaga-card .adm-svc,
+html body #adm-jaga-card .adm-svc.on{box-shadow:none!important;border:0!important;filter:none!important}
+html body #adm-jaga-card,
+html body #adm-jaga-card .adm-svc::before,
+html body #adm-jaga-card .adm-svc::after{box-shadow:none!important;filter:none!important}
+</style>
+
+<style id="adm-svc-clean-v2">
+/* Mobile: pembungkus #adm-jaga-card terkena aturan umum "form > div" (shadow + border); timpa dengan spesifisitas tinggi */
+html body:not(#zz0):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40):not(#zz41):not(#zz42):not(#zz43):not(#zz44):not(#zz45):not(#zz46):not(#zz47):not(#zz48):not(#zz49):not(#zz50):not(#zz51):not(#zz52):not(#zz53):not(#zz54):not(#zz55):not(#zz56):not(#zz57):not(#zz58):not(#zz59):not(#zz60):not(#zz61):not(#zz62):not(#zz63):not(#zz64):not(#zz65):not(#zz66):not(#zz67):not(#zz68):not(#zz69):not(#zz70):not(#zz71):not(#zz72):not(#zz73):not(#zz74):not(#zz75):not(#zz76):not(#zz77):not(#zz78):not(#zz79) #page-customer-booking form > #adm-jaga-card,
+html body:not(#zz0):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40):not(#zz41):not(#zz42):not(#zz43):not(#zz44):not(#zz45):not(#zz46):not(#zz47):not(#zz48):not(#zz49):not(#zz50):not(#zz51):not(#zz52):not(#zz53):not(#zz54):not(#zz55):not(#zz56):not(#zz57):not(#zz58):not(#zz59):not(#zz60):not(#zz61):not(#zz62):not(#zz63):not(#zz64):not(#zz65):not(#zz66):not(#zz67):not(#zz68):not(#zz69):not(#zz70):not(#zz71):not(#zz72):not(#zz73):not(#zz74):not(#zz75):not(#zz76):not(#zz77):not(#zz78):not(#zz79) #page-customer-booking form.customer-booking-clean-form > #adm-jaga-card{box-shadow:none!important;border:0!important;background:transparent!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;outline:0!important}
+</style>
