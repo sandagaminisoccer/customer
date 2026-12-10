@@ -30565,6 +30565,125 @@ html body #page-customer-booking form.customer-booking-clean-form > #adm-jaga-ca
   #adm-jaga-card .adm-svc-txt small,#adm-jaga-card .adm-svc-txt span{font-size:.76rem}
 }
 </style>
+
+<script id="booking-head-gap-sync-v1">
+/* HP (<=640px): jarak header Booking -> card pertama dibuat SAMA dengan jarak antar card.
+   Padding atas halaman dihitung dari tinggi header yang sebenarnya + gap form (clamp(5px,1dvh,9px)),
+   bukan lagi angka tetap 72px + safe-area. Diterapkan inline (!important) agar menang atas aturan lama. */
+(function(){
+  var raf=0;
+  function fix(){
+    raf=0;
+    var p=document.getElementById('page-customer-booking'); if(!p) return;
+    if(window.innerWidth>640||p.classList.contains('hidden')){p.style.removeProperty('padding-top');return}
+    var h=p.querySelector('.customer-booking-page-head'), f=p.querySelector('form'); if(!h||!f) return;
+    var hr=h.getBoundingClientRect(); if(!hr.height) return;
+    var cs=getComputedStyle(f), gap=parseFloat(cs.rowGap); if(!isFinite(gap)) gap=parseFloat(cs.gap); if(!isFinite(gap)) gap=8;
+    var docTop=p.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0);
+    var pad=Math.max(0,hr.bottom+gap-docTop);
+    p.style.setProperty('padding-top',pad.toFixed(2)+'px','important');
+  }
+  function sched(){ if(!raf) raf=requestAnimationFrame(fix); }
+  window.addEventListener('resize',sched);
+  window.addEventListener('orientationchange',sched);
+  window.addEventListener('load',function(){sched();setTimeout(sched,300);setTimeout(sched,1000);setTimeout(sched,2500)});
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#customer-bottom-nav')){setTimeout(sched,30);setTimeout(sched,350)} });
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(sched);
+  var p=document.getElementById('page-customer-booking');
+  if(p){
+    new MutationObserver(sched).observe(p,{attributes:true,attributeFilter:['class']});
+    var h=p.querySelector('.customer-booking-page-head');
+    if(h&&window.ResizeObserver) new ResizeObserver(sched).observe(h);
+  }
+  sched();
+})();
+</script>
+
+<style id="schedule-match-menu-v1">
+/* JADWAL: disamakan dengan Member / Harga / Reward -> kartu pastel + garis aksen atas, palet hijau teal, tanpa glass & hitam pekat */
+
+/* kartu periode */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .customer-schedule-period-control{
+  background:linear-gradient(160deg,#f0fdfa,#c6f3ec) !important;
+  border:1px solid rgba(15,23,42,.06) !important;border-radius:22px !important;
+  box-shadow:0 10px 22px -12px rgba(15,23,42,.38) !important;
+  margin-top:14px !important;overflow:hidden !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .customer-schedule-period-control .schedule-period-custom-trigger{color:#124c55 !important;-webkit-text-fill-color:#124c55 !important;font-weight:900 !important;padding-top:4px !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .cs-period-nav{
+  background:linear-gradient(160deg,#1b6f7a,#124c55) !important;border-radius:14px !important;
+  box-shadow:0 6px 12px -4px rgba(18,76,85,.5),inset 0 1px 0 rgba(255,255,255,.3) !important;
+  width:min(44px,calc(100% - 14px)) !important;height:min(44px,calc(100% - 14px)) !important;
+}
+html body #page-customer-schedule .cs-period-prev{left:8px !important}
+html body #page-customer-schedule .cs-period-next{right:8px !important}
+
+/* kartu tabel jadwal */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule #booking-schedule-grid-wrap{
+  background:linear-gradient(160deg,#f0f9ff,#d3ecfc) !important;
+  border:1px solid rgba(15,23,42,.06) !important;border-radius:22px !important;
+  box-shadow:0 10px 22px -12px rgba(15,23,42,.38) !important;
+  padding:0 !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:hidden !important;
+}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule #booking-schedule-grid-wrap .customer-booking-single-week-table-wrap{background:transparent !important;border-radius:0 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table{background:transparent !important;border-collapse:separate !important;border-spacing:0 !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table th,html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table td{border-color:rgba(15,23,42,.07) !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table tbody td{border-width:0 0 1px 1px !important;background-color:rgba(255,255,255,.55) !important;box-shadow:none !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table tbody tr:nth-child(even) td{background-color:rgba(255,255,255,.35) !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table tbody td:first-child{border-left:0 !important}
+
+/* header hari: teal membulat, tanggal jadi pill krem */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead tr{background:linear-gradient(160deg,#1b6f7a,#124c55) !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th:first-child{border-top-left-radius:0 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th:last-child{border-top-right-radius:0 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th .bg-slate-900,html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th [class*="text-yellow-300"]{
+  background:#fff7e0 !important;color:#8a5a00 !important;-webkit-text-fill-color:#8a5a00 !important;border-radius:999px !important;padding:1px 6px !important}
+
+/* kolom jam: teal lembut, bukan hitam */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table tbody td:first-child{
+  background:linear-gradient(160deg,#e3f6f3,#c6f3ec) !important;color:#124c55 !important;-webkit-text-fill-color:#124c55 !important;font-weight:900 !important}
+
+/* sel tim: pill pastel */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-grid-team-holder{border-radius:9px !important;box-shadow:none !important;font-weight:900 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-grid-team-member{background:linear-gradient(160deg,#eaf4ff,#cfe4fb) !important;border:1px solid rgba(14,165,233,.45) !important;color:#0b3a73 !important;-webkit-text-fill-color:#0b3a73 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-grid-team-nonmember{background:linear-gradient(160deg,#fff1f2,#ffdbe0) !important;border:1px solid rgba(244,63,94,.4) !important;color:#8f1d36 !important;-webkit-text-fill-color:#8f1d36 !important}
+
+/* baris OFF 18:00: tidak lagi hitam pekat */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table tbody td.bg-slate-950{background:linear-gradient(160deg,#fff1f2,#ffe3c8) !important;border:0 !important;border-bottom:1px solid rgba(244,63,94,.25) !important;border-top:1px solid rgba(244,63,94,.25) !important}
+
+/* strip DONE: lembut, senada teal-biru */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-grid-done-overlay{background:linear-gradient(180deg,rgba(14,165,233,.78),rgba(18,76,85,.78)) !important;border-radius:8px !important}
+
+/* keterangan */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend{
+  background:linear-gradient(160deg,#fffbeb,#fde9b8) !important;border:1px solid rgba(15,23,42,.06) !important;border-radius:20px !important;
+  box-shadow:0 8px 18px -10px rgba(15,23,42,.35) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-title{color:#124c55 !important;-webkit-text-fill-color:#124c55 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-item{background:rgba(255,255,255,.75) !important;border:1px solid rgba(15,23,42,.08) !important;box-shadow:none !important}
+</style>
+
+<style id="schedule-mobile-legend-v1">
+@media (max-width:640px){
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend{gap:5px !important;padding:0 8px !important;border-radius:16px !important}
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-title{font-size:8px !important;padding:0 2px !important;letter-spacing:.02em !important}
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-item{font-size:8px !important;padding:2px 8px !important;gap:4px !important;border-radius:999px !important;line-height:1.2 !important}
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-item *{font-size:8px !important;line-height:1.2 !important}
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-legend-item > span:first-child{width:6px !important;height:6px !important;min-width:6px !important}
+  html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule .schedule-grid-team-holder{font-size:7px !important}
+}
+/* teks header hari tetap jelas */
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th{color:#fff !important;opacity:1 !important}
+html body:not(#sj0):not(#sj1):not(#sj2):not(#sj3):not(#sj4):not(#sj5):not(#sj6):not(#sj7):not(#sj8):not(#sj9):not(#sj10):not(#sj11):not(#sj12):not(#sj13) #page-customer-schedule table thead th > div:first-child{color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;text-shadow:0 1px 1px rgba(0,0,0,.25) !important}
+</style>
+
+<style id="schedule-period-gap-v1">
+html body:not(#gp0):not(#gp1):not(#gp2):not(#gp3):not(#gp4):not(#gp5):not(#gp6):not(#gp7):not(#gp8):not(#gp9):not(#gp10):not(#gp11):not(#gp12):not(#gp13):not(#gp14):not(#gp15):not(#gp16):not(#gp17):not(#gp18):not(#gp19):not(#gp20):not(#gp21):not(#gp22):not(#gp23):not(#gp24):not(#gp25):not(#gp26):not(#gp27):not(#gp28):not(#gp29):not(#gp30):not(#gp31):not(#gp32):not(#gp33):not(#gp34):not(#gp35):not(#gp36):not(#gp37):not(#gp38):not(#gp39):not(#gp40):not(#gp41):not(#gp42):not(#gp43):not(#gp44):not(#gp45):not(#gp46):not(#gp47):not(#gp48):not(#gp49):not(#gp50):not(#gp51):not(#gp52):not(#gp53):not(#gp54):not(#gp55):not(#gp56):not(#gp57):not(#gp58):not(#gp59) #page-customer-schedule .customer-schedule-period-control{margin-top:18px !important}
+@media (min-width:901px){
+  html body:not(#gp0):not(#gp1):not(#gp2):not(#gp3):not(#gp4):not(#gp5):not(#gp6):not(#gp7):not(#gp8):not(#gp9):not(#gp10):not(#gp11):not(#gp12):not(#gp13):not(#gp14):not(#gp15):not(#gp16):not(#gp17):not(#gp18):not(#gp19):not(#gp20):not(#gp21):not(#gp22):not(#gp23):not(#gp24):not(#gp25):not(#gp26):not(#gp27):not(#gp28):not(#gp29):not(#gp30):not(#gp31):not(#gp32):not(#gp33):not(#gp34):not(#gp35):not(#gp36):not(#gp37):not(#gp38):not(#gp39):not(#gp40):not(#gp41):not(#gp42):not(#gp43):not(#gp44):not(#gp45):not(#gp46):not(#gp47):not(#gp48):not(#gp49):not(#gp50):not(#gp51):not(#gp52):not(#gp53):not(#gp54):not(#gp55):not(#gp56):not(#gp57):not(#gp58):not(#gp59) #page-customer-schedule :is(.customer-schedule-member-style-head,.customer-member-page-head){margin-bottom:18px !important}
+}
+</style>
 </body></html>
 <style id="sparing-side-gap-v1">
 /* HP: jarak kiri-kanan kartu Sparing disamakan dengan Reward */
@@ -30968,4 +31087,34 @@ html body #adm-jaga-card .adm-svc::after{box-shadow:none!important;filter:none!i
 /* Mobile: pembungkus #adm-jaga-card terkena aturan umum "form > div" (shadow + border); timpa dengan spesifisitas tinggi */
 html body:not(#zz0):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40):not(#zz41):not(#zz42):not(#zz43):not(#zz44):not(#zz45):not(#zz46):not(#zz47):not(#zz48):not(#zz49):not(#zz50):not(#zz51):not(#zz52):not(#zz53):not(#zz54):not(#zz55):not(#zz56):not(#zz57):not(#zz58):not(#zz59):not(#zz60):not(#zz61):not(#zz62):not(#zz63):not(#zz64):not(#zz65):not(#zz66):not(#zz67):not(#zz68):not(#zz69):not(#zz70):not(#zz71):not(#zz72):not(#zz73):not(#zz74):not(#zz75):not(#zz76):not(#zz77):not(#zz78):not(#zz79) #page-customer-booking form > #adm-jaga-card,
 html body:not(#zz0):not(#zz1):not(#zz2):not(#zz3):not(#zz4):not(#zz5):not(#zz6):not(#zz7):not(#zz8):not(#zz9):not(#zz10):not(#zz11):not(#zz12):not(#zz13):not(#zz14):not(#zz15):not(#zz16):not(#zz17):not(#zz18):not(#zz19):not(#zz20):not(#zz21):not(#zz22):not(#zz23):not(#zz24):not(#zz25):not(#zz26):not(#zz27):not(#zz28):not(#zz29):not(#zz30):not(#zz31):not(#zz32):not(#zz33):not(#zz34):not(#zz35):not(#zz36):not(#zz37):not(#zz38):not(#zz39):not(#zz40):not(#zz41):not(#zz42):not(#zz43):not(#zz44):not(#zz45):not(#zz46):not(#zz47):not(#zz48):not(#zz49):not(#zz50):not(#zz51):not(#zz52):not(#zz53):not(#zz54):not(#zz55):not(#zz56):not(#zz57):not(#zz58):not(#zz59):not(#zz60):not(#zz61):not(#zz62):not(#zz63):not(#zz64):not(#zz65):not(#zz66):not(#zz67):not(#zz68):not(#zz69):not(#zz70):not(#zz71):not(#zz72):not(#zz73):not(#zz74):not(#zz75):not(#zz76):not(#zz77):not(#zz78):not(#zz79) #page-customer-booking form.customer-booking-clean-form > #adm-jaga-card{box-shadow:none!important;border:0!important;background:transparent!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;outline:0!important}
+</style>
+
+<style id="adm-svc-ava-clean-v1">
+/* Foto admin: garis tipis abu-abu di tepi dalam cincin berasal dari latar teal yang mengintip; samakan dengan putih */
+html body #adm-jaga-card .adm-svc-ava{background:#fff!important;background-clip:padding-box}
+</style>
+
+<style id="adm-svc-color-v1">
+/* Tombol Konfirmasi Booking: teks putih di semua layar (di HP sebelumnya terkunci navy lewat -webkit-text-fill-color) */
+html body #page-customer-booking form .booking-submit-btn,
+html body #page-customer-booking form .booking-submit-btn *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+
+/* Kartu "Dilayani oleh": warna hangat emas-peach (seperti kartu Reward), tidak lagi hijau seperti kartu Pembayaran */
+html body #adm-jaga-card .adm-svc,
+html body #adm-jaga-card .adm-svc.on{background:linear-gradient(135deg,#fff4bf 0%,#ffd86b 48%,#ffb88a 100%)!important}
+html body #adm-jaga-card .adm-svc-txt small{color:#9a5b10!important}
+html body #adm-jaga-card .adm-svc-txt b{color:#4a2605!important}
+html body #adm-jaga-card .adm-svc-txt span{color:#8a4f0c!important}
+html body #adm-jaga-card .adm-svc .adm-svc-ava,
+html body #adm-jaga-card .adm-svc.on .adm-svc-ava{box-shadow:0 0 0 3px #f59e0b,0 5px 12px rgba(180,83,9,.28)!important}
+</style>
+
+<style id="adm-svc-color-v2">
+/* Gradasi lebih kalem: dominan kuning emas, peach hanya tipis di ujung kanan */
+html body #adm-jaga-card .adm-svc,
+html body #adm-jaga-card .adm-svc.on{background:linear-gradient(135deg,#fff4bf 0%,#ffd86b 65%,#ffc88f 100%)!important}
+/* Teks jam jaga sedikit lebih besar */
+html body #adm-jaga-card .adm-svc-txt span{font-size:.72rem!important;white-space:nowrap}
+@media(max-width:380px){html body #adm-jaga-card .adm-svc-txt span{font-size:.64rem!important}}
+@media(min-width:901px){html body #adm-jaga-card .adm-svc-txt span{font-size:.82rem!important}}
 </style>
