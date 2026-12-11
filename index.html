@@ -31235,6 +31235,65 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
 
   /* RENDER UTAMA: memakai mesin render browser sendiri (SVG foreignObject), jadi hasil unduhan
      sama persis dengan tampilan preview (posisi, ukuran logo, bayangan, font, pil nama tim). */
+  var IS_IOS_P = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function splitTop(v){
+    var out = [], d = 0, cur = '';
+    for(var i = 0; i < v.length; i++){
+      var ch = v.charAt(i);
+      if(ch === '(') d++; else if(ch === ')') d--;
+      if(ch === ',' && d === 0){ out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    out.push(cur.trim()); return out;
+  }
+  /* Latar poster (gambar admin, bisa beberapa MB) TIDAK ikut dimasukkan ke render SVG karena membuat Safari iPhone macet.
+     Latar digambar terpisah di canvas, lalu poster (tanpa latar) ditumpuk di atasnya. */
+  function posterBgInfo(poster){
+    try{
+      var cs = getComputedStyle(poster), bi = cs.backgroundImage || '';
+      var layers = splitTop(bi), idx = -1, url = '';
+      for(var i = 0; i < layers.length; i++){
+        var m = layers[i].match(/^url\(\s*(["']?)([\s\S]+?)\1\s*\)$/);
+        if(m){ idx = i; url = m[2]; break; }
+      }
+      if(idx < 0) return null;
+      layers[idx] = 'linear-gradient(transparent,transparent)';
+      function pick(v, d){ var a = splitTop(v || ''); return a[idx] || a[0] || d; }
+      return { url: url, cleared: layers.join(', '), size: pick(cs.backgroundSize, 'auto'), pos: pick(cs.backgroundPosition, '50% 50%'), color: cs.backgroundColor };
+    }catch(e){ return null; }
+  }
+  function loadBgImage(url){
+    return new Promise(function(res){
+      var im = new Image();
+      im.onload = function(){ (im.decode ? im.decode() : Promise.resolve()).catch(function(){}).then(function(){ res(im); }); };
+      im.onerror = function(){ res(null); };
+      setTimeout(function(){ res(null); }, 8000);
+      im.src = url;
+    });
+  }
+  function compositeBg(fg, bg, w, h){
+    return loadBgImage(bg.url).then(function(im){
+      var out = document.createElement('canvas'); out.width = fg.width; out.height = fg.height;
+      var x = out.getContext('2d'), k = fg.width / w;
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      if(bg.color && bg.color !== 'rgba(0, 0, 0, 0)' && bg.color !== 'transparent'){ x.fillStyle = bg.color; x.fillRect(0, 0, out.width, out.height); }
+      if(im && im.naturalWidth){
+        var iw = im.naturalWidth, ih = im.naturalHeight, dw, dh, sz = bg.size.trim();
+        function len(v, full){ if(!v || v === 'auto') return null; return v.slice(-1) === '%' ? full * parseFloat(v) / 100 : parseFloat(v); }
+        if(sz === 'cover'){ var s1 = Math.max(w / iw, h / ih); dw = iw * s1; dh = ih * s1; }
+        else if(sz === 'contain'){ var s2 = Math.min(w / iw, h / ih); dw = iw * s2; dh = ih * s2; }
+        else {
+          var p = sz.split(/\s+/); dw = len(p[0], w); dh = len(p[1] || 'auto', h);
+          if(dw == null && dh == null){ dw = iw; dh = ih; } else if(dw == null) dw = iw * dh / ih; else if(dh == null) dh = ih * dw / iw;
+        }
+        var pp = bg.pos.trim().split(/\s+/), px = len(pp[0], w - dw), py = len(pp[1] || pp[0], h - dh);
+        if(px == null) px = (w - dw) / 2; if(py == null) py = (h - dh) / 2;
+        x.drawImage(im, px * k, py * k, dw * k, dh * k);
+      }
+      x.drawImage(fg, 0, 0);
+      try{ fg.width = fg.height = 0; }catch(e){}
+      return out;
+    });
+  }
   function renderNative(poster){
     var w = poster.offsetWidth || 360;
     var h = poster.offsetHeight || Math.round(w * 16 / 9);
@@ -31242,6 +31301,9 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent);
     return Promise.all([loadH2I(), (document.fonts && document.fonts.ready) || null, imagesReady(poster), buildFontCSS()]).then(function(a){
       var lib = a[0];
+      var bg = posterBgInfo(poster);
+      var styleOpt = { transform: 'none', borderRadius: '0', boxShadow: 'none', margin: '0' };
+      if(bg){ styleOpt.backgroundImage = bg.cleared; styleOpt.backgroundColor = 'transparent'; }
       var opts = {
         fontEmbedCSS: a[3] || undefined,
         pixelRatio: ratio, width: w, height: h, backgroundColor: null, cacheBust: false,
@@ -31249,11 +31311,11 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
         imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
         /* elemen yang memang disembunyikan (display:none) tidak perlu ikut difoto */
         filter: function(n){ try{ if(n.nodeType !== 1) return true; if(n.classList && (n.classList.contains('p9-dl') || n.classList.contains('mf-tools'))) return false; return getComputedStyle(n).display !== 'none'; }catch(e){ return true; } },
-        style: { transform: 'none', borderRadius: '0', boxShadow: 'none', margin: '0' }
+        style: styleOpt
       };
       /* Safari kadang melewatkan gambar pada render pertama: render sekali "pemanasan" dulu */
       var first = isSafari ? withTimeout(lib.toCanvas(poster, opts), 9000, 'render awal').then(function(wc){ try{ wc.width = wc.height = 0; }catch(e){} }, function(){}) : Promise.resolve();
-      return first.then(function(){ return withTimeout(lib.toCanvas(poster, opts), 12000, 'render SVG'); });
+      return first.then(function(){ return withTimeout(lib.toCanvas(poster, opts), 12000, 'render SVG'); }).then(function(c){ return bg ? compositeBg(c, bg, w, h) : c; });
     }).then(function(c){
       if(canvasLooksBlank(c)) throw new Error('hasil render kosong');
       return c;
@@ -31279,6 +31341,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     var first = (canTabCapture() && !noCapture) ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
     return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
       console.warn('[Poster] render utama gagal, pakai cadangan:', err);
+      if(IS_IOS_P) throw err; /* iPhone: html2canvas menyalin seluruh halaman & membuat Safari membeku */
       return renderLegacy(poster);
     }).then(function(c){
       return new Promise(function(res, rej){ c.toBlob(function(b){ b ? res(b) : rej(new Error('toBlob gagal')); }, 'image/jpeg', .92); });
