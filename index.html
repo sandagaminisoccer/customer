@@ -7548,6 +7548,205 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             loyTopCache = { at: Date.now(), list };
             renderLoyaltyTop(list);
         }
+        // ---- Unduh poster reward: gambar digambar ulang di canvas dari posisi elemen yang tampil ----
+        const LOY_DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
+        function loyLoadImg(src) {
+            return new Promise(res => {
+                if(!src) return res(null);
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = () => res(null);
+                im.src = src;
+            });
+        }
+        async function renderLoyaltyPosterBlob(poster) {
+            try {
+                await Promise.all([
+                    document.fonts.load('400 100px Anton'),
+                    document.fonts.load('900 40px "Plus Jakarta Sans"'),
+                    document.fonts.load('italic 900 40px "Plus Jakarta Sans"')
+                ]);
+            } catch(e) {}
+            const pr = poster.getBoundingClientRect();
+            const W = 1080, S = W / pr.width, H = Math.round(pr.height * S), cq = W / 100;
+            const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+            const ctx = cv.getContext('2d');
+            const hasBg = poster.classList.contains('has-bg');
+            const rel = el => { const r = el.getBoundingClientRect(); return { cx: (r.left + r.width / 2 - pr.left) * S, cy: (r.top + r.height / 2 - pr.top) * S, w: r.width * S, h: r.height * S }; };
+            const fsOf = el => parseFloat(getComputedStyle(el).fontSize) * S;
+            const noShadow = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
+            const baseY = (cy, fs, font) => { ctx.font = font; const m = ctx.measureText('Hg'); const a = m.fontBoundingBoxAscent || fs * .8, d = m.fontBoundingBoxDescent || fs * .2; return cy + (a - d) / 2; };
+            const ANTON = "Anton, 'Plus Jakarta Sans', sans-serif", PJS = "'Plus Jakarta Sans', sans-serif";
+
+            // latar
+            const bgMatch = (poster.style.backgroundImage || '').match(/url\(["']?(.+?)["']?\)\s*$/);
+            const bg = await loyLoadImg(bgMatch ? bgMatch[1] : '');
+            if(bg) ctx.drawImage(bg, 0, 0, W, H);
+            else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1e3f8f'); g.addColorStop(1, '#0b1d4d'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+
+            // logo tim
+            const logoBox = poster.querySelector('.p9-logo');
+            if(logoBox) {
+                const b = rel(logoBox), im = logoBox.querySelector('img');
+                if(hasBg) {
+                    const R = b.w * .76, g = ctx.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, b.w * 1.075);
+                    g.addColorStop(0, 'rgba(255,255,255,.96)'); g.addColorStop(.36, 'rgba(255,246,214,.8)'); g.addColorStop(.62, 'rgba(255,226,140,.28)'); g.addColorStop(.74, 'rgba(255,226,140,0)');
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, R, 0, Math.PI * 2); ctx.fill();
+                }
+                if(im) {
+                    try { if(!im.complete) await im.decode(); } catch(e) {}
+                    const iw = im.naturalWidth, ih = im.naturalHeight;
+                    if(iw && ih) {
+                        const k = Math.min(b.w / iw, b.h / ih), dw = iw * k, dh = ih * k, dx = b.cx - dw / 2, dy = b.cy - dh / 2;
+                        if(hasBg) { ctx.shadowColor = '#d9a21f'; ctx.shadowBlur = .35 * cq; ctx.drawImage(im, dx, dy, dw, dh); }
+                        ctx.shadowColor = hasBg ? 'rgba(70,45,0,.38)' : 'rgba(0,0,0,.45)'; ctx.shadowBlur = (hasBg ? 2.4 : 3) * cq; ctx.shadowOffsetY = (hasBg ? 1.4 : 1.2) * cq;
+                        ctx.drawImage(im, dx, dy, dw, dh); noShadow();
+                    }
+                } else {
+                    const sp = logoBox.querySelector('span');
+                    if(sp) {
+                        const r = b.w / 2;
+                        ctx.shadowColor = 'rgba(70,45,0,.3)'; ctx.shadowBlur = 2.6 * cq; ctx.shadowOffsetY = 1.4 * cq;
+                        ctx.fillStyle = hasBg ? '#f9efc9' : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill(); noShadow();
+                        if(hasBg) { ctx.lineWidth = cq; ctx.strokeStyle = '#e6ac2a'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - cq / 2, 0, Math.PI * 2); ctx.stroke(); }
+                        const f = b.w * .5; ctx.fillStyle = hasBg ? '#0a4a44' : '#132a5e'; ctx.textAlign = 'center';
+                        const font = '900 ' + f + 'px ' + PJS; ctx.font = font; ctx.fillText(sp.textContent, b.cx, baseY(b.cy, f, font));
+                    }
+                }
+            }
+
+            const skew = Math.tan(-8 * Math.PI / 180);
+            const goldGrad = (cy, h) => { const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#fde597'); g.addColorStop(.52, '#e6ac2a'); g.addColorStop(1, '#b87510'); return g; };
+            const strokeFill = (txt, x, y, fs, o, shadowBlur, shadowY, shadowColor, gradCy, gradH) => {
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = o * 2; ctx.strokeStyle = '#0a4a44';
+                ctx.shadowColor = shadowColor; ctx.shadowBlur = shadowBlur; ctx.shadowOffsetY = shadowY;
+                ctx.strokeText(txt, x, y); noShadow();
+                ctx.fillStyle = goldGrad(gradCy, gradH); ctx.fillText(txt, x, y);
+            };
+
+            // nama tim
+            const nm = poster.querySelector('.p9-tname');
+            if(nm) {
+                const b = rel(nm); let fs = fsOf(nm);
+                const txt = nm.textContent.trim().toUpperCase();
+                const font = (f) => (hasBg ? '400 ' : '950 ') + f + 'px ' + (hasBg ? ANTON : PJS);
+                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
+                ctx.font = font(fs);
+                const maxW = W * .84 - 2.8 * cq;
+                const words = txt.split(/\s+/); let lines = [], cur = '';
+                words.forEach(w => { const t = cur ? cur + ' ' + w : w; if(ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } });
+                if(cur) lines.push(cur);
+                if(lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].replace(/\s*\S*$/, '') + '…'; }
+                const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
+                if(widest > maxW) { fs *= maxW / widest; if('letterSpacing' in ctx && hasBg) ctx.letterSpacing = (.04 * fs) + 'px'; }
+                const lh = fs * 1.12, fnt = font(fs);
+                ctx.save(); ctx.translate(b.cx, b.cy); if(hasBg) ctx.transform(1, 0, skew, 1, 0, 0);
+                ctx.textAlign = 'center';
+                lines.forEach((ln, i) => {
+                    const cyL = (i - (lines.length - 1) / 2) * lh, y = baseY(cyL, fs, fnt);
+                    if(hasBg) strokeFill(ln, 0, y, fs, .5 * cq, 1.2 * cq, .8 * cq, 'rgba(60,40,0,.3)', 0, fs * 1.12);
+                    else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3 * cq; ctx.shadowOffsetY = cq; ctx.fillStyle = '#fff'; ctx.fillText(ln, 0, y); noShadow(); }
+                });
+                ctx.restore();
+                if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+            }
+
+            // poin
+            const pt = poster.querySelector('.p9-pts');
+            if(pt) {
+                const b = rel(pt), fs = fsOf(pt), num = (pt.firstChild && pt.firstChild.nodeValue || '').trim();
+                const sm = pt.querySelector('small'), sfs = hasBg ? fs * .3 : fs * .34, gap = sfs * (hasBg ? .22 : .16) ;
+                const nfont = (hasBg ? '400 ' : '950 ') + fs + 'px ' + (hasBg ? ANTON : PJS);
+                const sfont = (hasBg ? 'italic 900 ' : '900 ') + sfs + 'px ' + PJS;
+                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
+                ctx.font = nfont; const nw = ctx.measureText(num).width;
+                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.03 * sfs) + 'px' : '0px';
+                ctx.font = sfont; const sw = sm ? ctx.measureText(sm.textContent).width : 0;
+                const total = nw + (sm ? gap + sw : 0), x0 = -total / 2;
+                ctx.save(); ctx.translate(b.cx, b.cy - (hasBg ? 0 : 0)); if(hasBg) ctx.transform(1, 0, skew, 1, 0, 0);
+                ctx.textAlign = 'left';
+                const y = baseY(0, fs, nfont);
+                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
+                ctx.font = nfont;
+                if(hasBg) strokeFill(num, x0, y, fs, .9 * cq, 1.8 * cq, 1.2 * cq, 'rgba(60,40,0,.32)', 0, fs);
+                else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3 * cq; ctx.shadowOffsetY = cq; ctx.fillStyle = '#fff'; ctx.fillText(num, x0, y); noShadow(); }
+                if(sm) {
+                    if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.03 * sfs) + 'px' : '0px';
+                    ctx.font = sfont; ctx.fillStyle = '#fff'; ctx.fillText(sm.textContent, x0 + nw + gap, y);
+                }
+                ctx.restore();
+                if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+            }
+
+            // lingkaran progres + tanggal
+            poster.querySelectorAll('.p9-dots > span').forEach(sp => {
+                const b = rel(sp), d = b.w, r = d / 2, on = sp.classList.contains('on'), bw = .7 * cq;
+                if(on) {
+                    const g = ctx.createRadialGradient(b.cx - r + d * .35, b.cy - r + d * .3, 0, b.cx - r + d * .35, b.cy - r + d * .3, d * .955);
+                    g.addColorStop(0, '#4ade80'); g.addColorStop(.72, '#0f9d6b'); g.addColorStop(1, '#0f9d6b');
+                    ctx.shadowColor = 'rgba(34,197,94,.45)'; ctx.shadowBlur = 2.4 * cq; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill();
+                    ctx.shadowColor = 'rgba(10,74,68,.35)'; ctx.shadowBlur = 2 * cq; ctx.shadowOffsetY = .8 * cq; ctx.fill(); noShadow();
+                    ctx.lineWidth = bw; ctx.strokeStyle = '#f3cf6b'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke();
+                    const u = d * .62 / 24, ox = b.cx - d * .31, oy = b.cy - d * .31;
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.4 * u; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                    ctx.beginPath(); ctx.moveTo(ox + 5 * u, oy + 12.5 * u); ctx.lineTo(ox + 9.5 * u, oy + 17 * u); ctx.lineTo(ox + 19 * u, oy + 7.5 * u); ctx.stroke();
+                } else {
+                    const g = ctx.createLinearGradient(0, b.cy - r, 0, b.cy + r);
+                    if(hasBg) { g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2e2b8'); } else { g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,.22)'); }
+                    ctx.shadowColor = hasBg ? 'rgba(120,80,0,.22)' : 'transparent'; ctx.shadowBlur = 1.4 * cq; ctx.shadowOffsetY = .6 * cq;
+                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill(); noShadow();
+                    ctx.lineWidth = bw; ctx.strokeStyle = hasBg ? '#e0b955' : 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke();
+                    const nb = sp.querySelector('b');
+                    if(nb) { const f = 5.6 * cq, font = '400 ' + f + 'px ' + ANTON; ctx.fillStyle = hasBg ? '#b7791f' : '#fff'; ctx.textAlign = 'center'; ctx.font = font; ctx.fillText(nb.textContent, b.cx, baseY(b.cy, f, font)); }
+                }
+                const dt = sp.querySelector('.p9-d');
+                if(dt) {
+                    const db = rel(dt), f = fsOf(dt), font = '900 ' + f + 'px ' + PJS;
+                    ctx.textAlign = 'center'; ctx.fillStyle = '#0a4a44';
+                    ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = .8 * cq; ctx.shadowOffsetY = .3 * cq;
+                    ctx.font = font; ctx.fillText(dt.textContent, db.cx, baseY(db.cy, f, font)); noShadow();
+                }
+            });
+
+            return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob gagal')), 'image/jpeg', .92));
+        }
+        async function saveLoyaltyPoster(poster, nama) {
+            const btn = poster.querySelector('.p9-dl');
+            if(btn) btn.disabled = true;
+            try {
+                const blob = await (window.__posterShot
+                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
+                    : renderLoyaltyPosterBlob(poster));
+                const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
+                const fname = 'reward-' + slug + '.jpg';
+                const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                if(isIOS && navigator.share) {
+                    const f = new File([blob], fname, { type: 'image/jpeg' });
+                    try {
+                        if(navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Team Loyalty Reward Sandaga Minisoccer' }); return; }
+                    } catch(e) { if(e && e.name === 'AbortError') return; }
+                    alert('Poster belum bisa dibagikan. Coba lagi.');
+                    return;
+                }
+                const url = URL.createObjectURL(blob), a = document.createElement('a');
+                a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch(err) {
+                console.warn('[Loyalty] gagal menyimpan poster:', err);
+                alert('Poster belum bisa disimpan. Coba lagi.');
+            } finally { if(btn) btn.disabled = false; }
+        }
+        function addLoyaltyDlBtn(inner, info) {
+            const poster = inner.querySelector('.loy-p916');
+            if(!poster) return;
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'p9-dl';
+            b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
+            b.innerHTML = LOY_DL_ICON;
+            b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
+            poster.appendChild(b);
+        }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
             const inner = document.getElementById('loy-zoom-inner');
@@ -7572,7 +7771,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 inner.className = 'loy-zoom-inner is916 is-img';
                 inner.innerHTML = `<div class="loy-p916 loy-p916--img has-bg is-voucher" role="dialog" aria-label="Voucher ${loyaltyEsc(info.nama)}"><div class="p9-logo"></div><div class="p9-tname">${loyaltyEsc(info.nama)}</div></div>`;
                 inner.querySelector('.loy-p916').style.backgroundImage = 'url("' + window.__loyVcBg + '")';
-                fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true);
+                fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true); addLoyaltyDlBtn(inner, info);
                 zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
                 document.documentElement.classList.add('loy-zoom-lock');
                 return;
@@ -7581,7 +7780,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             inner.className = 'loy-zoom-inner is916 is-img';
             inner.innerHTML = `<div class="loy-p916 loy-p916--img" role="dialog" aria-label="Poster ${loyaltyEsc(info.nama)}"><div class="p9-logo"></div><div class="p9-tname">${loyaltyEsc(info.nama)}</div><div class="p9-pts">${info.poin}<small>poin</small></div><div class="p9-dots" aria-label="Progres ${filled} dari ${LOYALTY_POINTS_TARGET} poin">${dots}</div></div>`;
             if(window.__loyTimBg) { const pp = inner.querySelector('.loy-p916'); pp.style.backgroundImage = 'url("' + window.__loyTimBg + '")'; pp.classList.add('has-bg'); }
-            fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true);
+            fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true); addLoyaltyDlBtn(inner, info);
             zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
             document.documentElement.classList.add('loy-zoom-lock');
             return;
@@ -29019,16 +29218,16 @@ function buildViewer() {
     viewer.id = 'promo-viewer';
     viewer.setAttribute('role', 'dialog');
     viewer.setAttribute('aria-modal', 'true');
-    viewer.innerHTML = '<div class="pv-top"><span class="pv-count"></span><div class="pv-actions"><button type="button" class="pv-btn pv-dl">Simpan</button><button type="button" class="pv-btn pv-close" aria-label="Tutup">✕</button></div></div>' +
-        '<div class="pv-stage"><button type="button" class="pv-nav pv-prev" aria-label="Sebelumnya">‹</button><img alt="Poster promo"><button type="button" class="pv-nav pv-next" aria-label="Berikutnya">›</button></div>';
+    viewer.innerHTML = '<div class="pv-stage"><button type="button" class="pv-nav pv-prev" aria-label="Sebelumnya">‹</button>' +
+        '<div class="pv-card"><img alt="Poster promo"><button type="button" class="pv-dl" aria-label="Simpan poster" title="Simpan poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></button></div>' +
+        '<button type="button" class="pv-nav pv-next" aria-label="Berikutnya">›</button></div>';
     document.body.appendChild(viewer);
     const dlBtn = viewer.querySelector('.pv-dl');
-    if (IS_IOS) dlBtn.textContent = 'Bagikan';
+    if (IS_IOS) { dlBtn.setAttribute('aria-label', 'Bagikan poster'); dlBtn.title = 'Bagikan poster'; }
     dlBtn.addEventListener('click', saveCurrent);
-    viewer.querySelector('.pv-close').addEventListener('click', closeViewer);
     viewer.querySelector('.pv-prev').addEventListener('click', () => step(-1));
     viewer.querySelector('.pv-next').addEventListener('click', () => step(1));
-    viewer.querySelector('.pv-stage').addEventListener('click', e => { if (e.target.classList.contains('pv-stage')) closeViewer(); });
+    viewer.querySelector('.pv-stage').addEventListener('click', e => { if (e.target.classList.contains('pv-stage') || e.target === viewer) closeViewer(); });
     let x0 = null;
     viewer.addEventListener('touchstart', e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
     viewer.addEventListener('touchend', e => {
@@ -29049,7 +29248,6 @@ function show(i) {
     if (!it) return;
     viewerIndex = i;
     const img = viewer.querySelector('.pv-stage img');
-    viewer.querySelector('.pv-count').textContent = 'Promo ' + (i + 1) + ' / ' + items.length;
     const cached = fullCache[it.id];
     img.src = cached || it.thumb;
     prepareFile(it, !!cached);
@@ -30684,6 +30882,316 @@ html body:not(#gp0):not(#gp1):not(#gp2):not(#gp3):not(#gp4):not(#gp5):not(#gp6):
   html body:not(#gp0):not(#gp1):not(#gp2):not(#gp3):not(#gp4):not(#gp5):not(#gp6):not(#gp7):not(#gp8):not(#gp9):not(#gp10):not(#gp11):not(#gp12):not(#gp13):not(#gp14):not(#gp15):not(#gp16):not(#gp17):not(#gp18):not(#gp19):not(#gp20):not(#gp21):not(#gp22):not(#gp23):not(#gp24):not(#gp25):not(#gp26):not(#gp27):not(#gp28):not(#gp29):not(#gp30):not(#gp31):not(#gp32):not(#gp33):not(#gp34):not(#gp35):not(#gp36):not(#gp37):not(#gp38):not(#gp39):not(#gp40):not(#gp41):not(#gp42):not(#gp43):not(#gp44):not(#gp45):not(#gp46):not(#gp47):not(#gp48):not(#gp49):not(#gp50):not(#gp51):not(#gp52):not(#gp53):not(#gp54):not(#gp55):not(#gp56):not(#gp57):not(#gp58):not(#gp59) #page-customer-schedule :is(.customer-schedule-member-style-head,.customer-member-page-head){margin-bottom:18px !important}
 }
 </style>
+<style id="loy-zoom-idcard-style">
+/* Popup poster reward disamakan dengan popup ID card admin:
+   latar gelap kehijauan + blur, poster tampil sebagai kartu di tengah (sudut membulat, bayangan),
+   ketuk di luar poster untuk menutup. */
+html body #loy-zoom,
+html body #loy-zoom:has(.is-img){
+  background:rgba(8,28,30,.72)!important;
+  -webkit-backdrop-filter:blur(10px)!important;
+  backdrop-filter:blur(10px)!important;
+}
+html body #loy-zoom .loy-zoom-scroll,
+html body #loy-zoom:has(.is-img) .loy-zoom-scroll{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:16px!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+html body #loy-zoom .loy-zoom-inner.is916.is-img{
+  width:min(92vw,440px,calc(86dvh * 9 / 16))!important;
+  max-width:none!important;height:auto!important;margin:0!important;flex:0 0 auto!important;
+}
+html body #loy-zoom .loy-zoom-inner.is916.is-img .loy-p916{
+  width:100%!important;height:auto!important;aspect-ratio:9/16!important;
+  border-radius:1rem!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.5)!important;
+}
+/* Offset +20px lama dibuat untuk poster layar penuh; ganti ke satuan relatif agar pas di ukuran kartu */
+html body #loy-zoom .p9-logo{top:calc(var(--p9-logo-y) + 5.13cqw)!important}
+html body #loy-zoom .p9-tname{top:calc(var(--p9-name-y) + 5.13cqw)!important}
+html body #loy-zoom .p9-pts{top:calc(var(--p9-pts-y) + 5.13cqw)!important}
+html body #loy-zoom .p9-dots{top:calc(var(--p9-dots-y) + 5.13cqw)!important}
+/* Popup poster promo: disamakan dengan popup ID card admin */
+html body #promo-viewer{
+  background:rgba(8,28,30,.72)!important;
+  -webkit-backdrop-filter:blur(10px)!important;
+  backdrop-filter:blur(10px)!important;
+}
+html body #promo-viewer .pv-stage{padding:0 16px max(16px,env(safe-area-inset-bottom))!important}
+html body #promo-viewer .pv-stage img{
+  max-width:min(92vw,440px)!important;max-height:100%!important;
+  width:auto;height:auto;border-radius:1rem!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.5)!important;
+}
+/* Blur latar disamakan dengan popup Cari Lawan (10px) untuk ID card, reward, dan promo */
+html body #adm-idc-ov{-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}
+/* Popup promo: tanpa teks & tombol X; ikon unduh di pojok kanan atas poster */
+html body #promo-viewer{justify-content:center!important}
+html body #promo-viewer .pv-stage{flex:0 1 auto!important;height:100%!important;width:100%!important;padding:16px!important;box-sizing:border-box!important}
+html body #promo-viewer .pv-card{position:relative;display:flex;max-width:min(92vw,440px);max-height:100%;border-radius:1rem}
+html body #promo-viewer .pv-card img{max-width:100%!important;max-height:calc(100dvh - 32px)!important;display:block}
+html body #promo-viewer .pv-dl{position:absolute;top:10px;right:10px;z-index:3;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(8,28,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html body #promo-viewer .pv-dl:active{transform:scale(.94)}
+html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* Tombol unduh di poster reward (pojok kanan atas poster) */
+#loy-zoom .p9-dl{position:absolute;top:10px;right:10px;z-index:5;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(8,28,30,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#loy-zoom .p9-dl:active{transform:scale(.94)}
+#loy-zoom .p9-dl:disabled{opacity:.6}
+#loy-zoom .p9-dl svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<style id="mf-dl-style">
+/* Tombol melayang poster Sparing & Founded: gaya sama dengan poster Booking Schedule di admin.
+   Posisi & Simpan di pojok kanan atas poster (tanpa tombol tutup; tutup dengan ketuk area luar poster). Hilang saat poster diperbesar. */
+#mf-shell{position:relative}
+#mf-overlay .mf-tools{position:absolute;z-index:6;top:10px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#mf-overlay .mf-tool{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;cursor:pointer;color:#fff;font-family:'Plus Jakarta Sans','Poppins',Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+#mf-overlay .mf-tool span{padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.55);font-size:12px;font-weight:800;line-height:1.2}
+#mf-overlay .mf-tool i{position:relative;flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;background:rgba(30,30,30,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s,color .15s,transform .1s}
+#mf-overlay .mf-tool svg{width:22px;height:22px}
+#mf-overlay .mf-tool.on i{background:#fff;color:#111}
+#mf-overlay .mf-tool:active i{transform:scale(.93)}
+#mf-overlay .mf-tool:disabled{opacity:.6}
+#mf-overlay.mf-expanded .mf-tools{display:none}
+/* saat diambil langsung dari layar: tombol disembunyikan, sudut & bayangan dihilangkan */
+#mf-overlay.mf-capturing .mf-tools{visibility:hidden !important}
+#loy-zoom.mf-capturing .p9-dl{visibility:hidden !important}
+#mf-overlay.mf-capturing #mf-poster{border-radius:0 !important;box-shadow:none !important;transition:none !important}
+/* panel atur logo: tersembunyi sampai tombol Posisi diketuk */
+#mf-overlay:not(.mf-pos-open) #mf-adjust{display:none}
+</style>
+<script id="mf-dl-script">
+(function(){
+  var H2C_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'];
+  var H2I_URLS = ['https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js','https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js'];
+  var libLoading = {};
+  /* Library dimuat sekali saja, hanya saat poster dibuka (tidak membebani halaman awal) */
+  function loadLib(globalName, urls){
+    if(window[globalName]) return Promise.resolve(window[globalName]);
+    if(libLoading[globalName]) return libLoading[globalName];
+    libLoading[globalName] = new Promise(function(res, rej){
+      var i = 0;
+      (function next(){
+        if(i >= urls.length){ libLoading[globalName] = null; return rej(new Error(globalName + ' gagal dimuat')); }
+        var s = document.createElement('script');
+        s.src = urls[i++]; s.async = true;
+        s.onload = function(){ if(window[globalName]) res(window[globalName]); else { s.remove(); next(); } };
+        s.onerror = function(){ s.remove(); next(); };
+        document.head.appendChild(s);
+      })();
+    });
+    return libLoading[globalName];
+  }
+  function loadH2C(){ return loadLib('html2canvas', H2C_URLS); }
+  function loadH2I(){ return loadLib('htmlToImage', H2I_URLS); }
+  function preload(){ buildFontCSS(); return Promise.all([loadH2I().catch(function(){}), loadH2C().catch(function(){})]); }
+
+  /* Tunggu semua gambar di poster (logo tim, ikon) selesai dimuat & didecode sebelum difoto */
+  function imagesReady(poster){
+    var imgs = Array.prototype.slice.call(poster.querySelectorAll('img'));
+    return Promise.all(imgs.map(function(im){
+      if(im.complete && im.naturalWidth) return im.decode ? im.decode().catch(function(){}) : null;
+      return new Promise(function(r){ im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); setTimeout(r, 4000); });
+    }));
+  }
+
+  function canvasLooksBlank(c){
+    try{
+      var t = document.createElement('canvas'); t.width = 24; t.height = 42;
+      var x = t.getContext('2d'); x.drawImage(c, 0, 0, 24, 42);
+      var d = x.getImageData(0, 0, 24, 42).data, a = 0, min = 255, max = 0;
+      for(var i = 0; i < d.length; i += 4){ a += d[i+3]; var l = d[i] + d[i+1] + d[i+2]; if(l < min) min = l; if(l > max) max = l; }
+      return a === 0 || (max - min) < 6;
+    }catch(e){ return false; }
+  }
+
+  /* ---------- FONT: ambil CSS Google Fonts (subset latin) + ubah file font jadi data-URI,
+     supaya font (Anton, Plus Jakarta Sans) ikut terbawa saat poster difoto lewat SVG ---------- */
+  var fontCssPromise = null;
+  function blobToDataURL(b){
+    return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(b); });
+  }
+  function buildFontCSS(){
+    if(fontCssPromise) return fontCssPromise;
+    var link = document.querySelector('link[href*="fonts.googleapis.com/css"]');
+    if(!link){ return Promise.resolve(''); }
+    fontCssPromise = fetch(link.href).then(function(r){ if(!r.ok) throw new Error('css font ' + r.status); return r.text(); }).then(function(css){
+      var re = /\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g, m, blocks = [];
+      while((m = re.exec(css))){ if(m[1] === 'latin') blocks.push(m[2]); }
+      if(!blocks.length) blocks = css.match(/@font-face\s*\{[^}]*\}/g) || [];
+      return Promise.all(blocks.map(function(b){
+        var um = b.match(/url\(([^)]+)\)/);
+        if(!um) return '';
+        var url = um[1].replace(/["']/g, '');
+        return fetch(url).then(function(r){ return r.blob(); }).then(blobToDataURL).then(function(d){ return b.replace(um[0], 'url(' + d + ')'); });
+      }));
+    }).then(function(arr){ return arr.join('\n'); }).catch(function(e){
+      console.warn('[Poster] font gagal disiapkan:', e); fontCssPromise = null; return '';
+    });
+    return fontCssPromise;
+  }
+
+  /* ---------- AMBIL LANGSUNG DARI LAYAR (seperti screenshot, tanpa render ulang) ----------
+     Memakai Screen Capture API pada tab ini (Chrome / Edge desktop). Poster difoto persis
+     sebagaimana tampil di layar, lalu dipotong sebesar poster. */
+  var USE_TAB_CAPTURE = true; /* ubah ke false bila ingin selalu memakai render SVG (tanpa popup izin layar) */
+  function canTabCapture(){
+    return USE_TAB_CAPTURE && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.CropTarget &&
+      !/Android|iP(hone|ad|od)/i.test(navigator.userAgent));
+  }
+  function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function captureTab(poster, overlay){
+    overlay = overlay || document.getElementById('mf-overlay');
+    var prevTransform = poster.style.transform;
+    var stream = null, video = null;
+    function cleanup(){
+      overlay.classList.remove('mf-capturing');
+      poster.style.transform = prevTransform;
+      if(stream) stream.getTracks().forEach(function(t){ t.stop(); });
+      if(video) video.srcObject = null;
+    }
+    return navigator.mediaDevices.getDisplayMedia({
+      video: { frameRate: 30 }, audio: false,
+      preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude'
+    }).then(function(s){
+      stream = s;
+      var st = s.getVideoTracks()[0].getSettings ? s.getVideoTracks()[0].getSettings() : {};
+      if(st.displaySurface && st.displaySurface !== 'browser') throw new Error('bukan tab ini');
+      video = document.createElement('video');
+      video.muted = true; video.playsInline = true; video.srcObject = s;
+      return video.play();
+    }).then(function(){
+      overlay.classList.add('mf-capturing');
+      return wait(400);
+    }).then(function(){
+      /* perbesar poster sampai memenuhi layar (kalau belum diperbesar) supaya hasil lebih tajam */
+      if(!prevTransform || prevTransform === 'none'){
+        poster.style.transform = 'none';
+        var r0 = poster.getBoundingClientRect();
+        var sc = Math.min(window.innerWidth / r0.width, window.innerHeight / r0.height) * 0.995;
+        if(sc > 1.02 && sc < 6) poster.style.transform = 'scale(' + sc + ')';
+      }
+      return wait(450);
+    }).then(function(){
+      var r = poster.getBoundingClientRect();
+      var vw = window.innerWidth, vh = window.innerHeight;
+      if(r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) throw new Error('poster terpotong layar');
+      if(!video.videoWidth) throw new Error('frame belum ada');
+      var fx = video.videoWidth / vw, fy = video.videoHeight / vh;
+      if(Math.abs(fx - fy) / fx > 0.03) throw new Error('skala frame tidak cocok');
+      var x = Math.ceil(r.left * fx) + 1, y = Math.ceil(r.top * fy) + 1;
+      var w = Math.floor(r.width * fx) - 2, h = Math.floor(r.height * fy) - 2;
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(video, x, y, w, h, 0, 0, w, h);
+      if(canvasLooksBlank(c)) throw new Error('hasil tangkapan kosong');
+      return c;
+    }).then(function(c){ cleanup(); return c; }, function(e){ cleanup(); throw e; });
+  }
+
+  /* RENDER UTAMA: memakai mesin render browser sendiri (SVG foreignObject), jadi hasil unduhan
+     sama persis dengan tampilan preview (posisi, ukuran logo, bayangan, font, pil nama tim). */
+  function renderNative(poster){
+    var w = poster.offsetWidth || 360;
+    var h = poster.offsetHeight || Math.round(w * 16 / 9);
+    var ratio = Math.min(4, 1080 / w);
+    var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent);
+    return Promise.all([loadH2I(), (document.fonts && document.fonts.ready) || null, imagesReady(poster), buildFontCSS()]).then(function(a){
+      var lib = a[0];
+      var opts = {
+        fontEmbedCSS: a[3] || undefined,
+        pixelRatio: ratio, width: w, height: h, backgroundColor: null, cacheBust: false,
+        /* gambar yang gagal dimuat diganti piksel transparan, bukan membatalkan seluruh poster */
+        imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+        /* elemen yang memang disembunyikan (display:none) tidak perlu ikut difoto */
+        filter: function(n){ try{ if(n.nodeType !== 1) return true; if(n.classList && (n.classList.contains('p9-dl') || n.classList.contains('mf-tools'))) return false; return getComputedStyle(n).display !== 'none'; }catch(e){ return true; } },
+        style: { transform: 'none', borderRadius: '0', boxShadow: 'none', margin: '0' }
+      };
+      /* Safari kadang melewatkan gambar pada render pertama: render sekali "pemanasan" dulu */
+      var first = isSafari ? lib.toCanvas(poster, opts).catch(function(){}) : Promise.resolve();
+      return first.then(function(){ return lib.toCanvas(poster, opts); });
+    }).then(function(c){
+      if(canvasLooksBlank(c)) throw new Error('hasil render kosong');
+      return c;
+    });
+  }
+
+  /* CADANGAN: html2canvas (dipakai hanya bila render utama gagal) */
+  function renderLegacy(poster){
+    return Promise.all([loadH2C(), (document.fonts && document.fonts.ready) || null, imagesReady(poster)]).then(function(a){
+      var w = poster.offsetWidth || 360;
+      return a[0](poster, {
+        scale: Math.min(4, 1080 / w), backgroundColor: null, useCORS: true, logging: false,
+        onclone: function(doc){
+          var ov = doc.getElementById('mf-overlay'); if(ov) ov.classList.remove('mf-expanded');
+          var p = doc.getElementById('mf-poster');
+          if(p){ p.style.transform = 'none'; p.style.borderRadius = '0'; p.style.boxShadow = 'none'; }
+        }
+      });
+    });
+  }
+
+  function renderBlob(poster, cfg){
+    var first = canTabCapture() ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
+    return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
+      console.warn('[Poster] render utama gagal, pakai cadangan:', err);
+      return renderLegacy(poster);
+    }).then(function(c){
+      return new Promise(function(res, rej){ c.toBlob(function(b){ b ? res(b) : rej(new Error('toBlob gagal')); }, 'image/jpeg', .92); });
+    });
+  }
+  /* dipakai juga oleh poster Reward (unduh poster tim) */
+  window.__posterShot = function(poster, cfg){ return renderBlob(poster, cfg); };
+  function slug(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  function fileName(poster){
+    var a = slug((document.getElementById('mf-name-a') || {}).textContent) || 'tim';
+    if(poster.classList.contains('mf-pending')) return 'cari-lawan-' + a + '.jpg';
+    var b = slug((document.getElementById('mf-name-b') || {}).textContent);
+    return 'match-' + a + (b ? '-vs-' + b : '') + '.jpg';
+  }
+  function save(poster, btn){
+    btn.disabled = true;
+    renderBlob(poster).then(function(blob){
+      var fname = fileName(poster);
+      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if(isIOS && navigator.share){
+        var f = new File([blob], fname, { type: 'image/jpeg' });
+        if(navigator.canShare && navigator.canShare({ files: [f] })){
+          return navigator.share({ files: [f], title: 'Sandaga Minisoccer' }).catch(function(e){ if(!(e && e.name === 'AbortError')) alert('Poster belum bisa dibagikan. Coba lagi.'); });
+        }
+        alert('Poster belum bisa dibagikan. Coba lagi.');
+        return;
+      }
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }).catch(function(err){
+      console.warn('[Poster] gagal menyimpan:', err);
+      alert('Poster belum bisa disimpan. Pastikan internet aktif lalu coba lagi.');
+    }).then(function(){ btn.disabled = false; });
+  }
+  function init(){
+    var poster = document.getElementById('mf-poster'), overlay = document.getElementById('mf-overlay');
+    if(!poster || !overlay || overlay.querySelector('.mf-tools')) return;
+    var tools = document.createElement('div');
+    tools.className = 'mf-tools';
+    tools.innerHTML =
+      '<button type="button" class="mf-tool" data-tool="pos" aria-label="Atur posisi"><span>Posisi</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></i></button>' +
+      '<button type="button" class="mf-tool" data-tool="save" aria-label="Simpan poster"><span>Simpan</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg></i></button>';
+    var posBtn = tools.querySelector('[data-tool="pos"]'), saveBtn = tools.querySelector('[data-tool="save"]');
+    posBtn.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      posBtn.classList.toggle('on', overlay.classList.toggle('mf-pos-open'));
+    });
+    saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
+    (document.getElementById('mf-shell') || overlay).appendChild(tools);
+    /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
+    new MutationObserver(function(){
+      if(overlay.classList.contains('mf-open')) preload();
+      else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
+    }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body></html>
 <style id="sparing-side-gap-v1">
 /* HP: jarak kiri-kanan kartu Sparing disamakan dengan Reward */
