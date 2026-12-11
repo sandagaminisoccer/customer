@@ -7840,7 +7840,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
             /* iPhone: foto poster disiapkan di latar belakang supaya tombol langsung bisa membagikan */
-            [1000, 2800].forEach(ms => setTimeout(() => {
+            [300, 1600].forEach(ms => setTimeout(() => {
                 if(!poster.isConnected || !window.__posterPrefetch) return;
                 window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob });
             }, ms));
@@ -31132,7 +31132,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   }
   function loadH2C(){ return loadLib('html2canvas', H2C_URLS); }
   function loadH2I(){ return loadLib('htmlToImage', H2I_URLS); }
-  function preload(){ buildFontCSS(); return loadH2I().catch(function(){}); }
+  function preload(){ if(IS_IOS_P) return Promise.resolve(); /* iPhone: pakai canvas, tidak perlu unduh pustaka foto & font */ buildFontCSS(); return loadH2I().catch(function(){}); }
 
   /* Tunggu semua gambar di poster (logo tim, ikon) selesai dimuat & didecode sebelum difoto */
   function imagesReady(poster){
@@ -31395,7 +31395,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       if(nb && mfVisible(nb)) contacts.push(nb);
     }
     var allText = names.concat(infos, contacts);
-    var fontJobs = allText.map(function(el){ var cs = getComputedStyle(el); return document.fonts && document.fonts.load ? document.fonts.load(fontOf(cs, 32), el.textContent).catch(function(){}) : null; });
+    var fontJobs = allText.map(function(el){ var cs = getComputedStyle(el); return document.fonts && document.fonts.load ? Promise.race([document.fonts.load(fontOf(cs, 32), el.textContent).catch(function(){}), wait(2500)]) : null; });
 
     var bi = getComputedStyle(poster).backgroundImage || '', bm = bi.match(/url\((["']?)([\s\S]+?)\1\)/);
     var logoImgs = [];
@@ -31405,7 +31405,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     });
     var imgJobs = logoImgs.map(function(im){ return (im.complete && im.naturalWidth) ? (im.decode ? im.decode().catch(function(){}) : null) : new Promise(function(r){ im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); setTimeout(r, 4000); }); });
 
-    return Promise.all([mfLoadImg(bm ? bm[2] : ''), (document.fonts && document.fonts.ready) || null].concat(fontJobs, imgJobs)).then(function(a){
+    return Promise.all([mfLoadImg(bm ? bm[2] : ''), (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, wait(2500)]) : null)].concat(fontJobs, imgJobs)).then(function(a){
       var bg = a[0];
       /* latar (cover, tengah) */
       if(bg && bg.naturalWidth){
@@ -31721,7 +31721,8 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       if(overlay.classList.contains('mf-open')){
         preload();
         /* iPhone: foto poster disiapkan di latar belakang supaya tombol Simpan langsung bisa dipakai */
-        [900, 2600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) loadH2I().then(function(){ window.__posterPrefetch(poster, {}); }).catch(function(){}); }, ms); });
+        if(IS_IOS_P){ [250, 1600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) window.__posterPrefetch(poster, {}); }, ms); }); }
+        else [900, 2600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) loadH2I().then(function(){ window.__posterPrefetch(poster, {}); }).catch(function(){}); }, ms); });
       }
       else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
