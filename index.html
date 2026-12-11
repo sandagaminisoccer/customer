@@ -7802,6 +7802,11 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
             const fname = 'reward-' + slug + '.jpg';
             const title = 'Team Loyalty Reward Sandaga Minisoccer';
+            /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
+            if(window.__posterSheet && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
+                window.__posterSheet(poster, fname, title, { overlay: document.getElementById('loy-zoom'), fallback: () => renderLoyaltyPosterBlob(poster) });
+                return;
+            }
             /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
             const ready = window.__posterReadyBlob && window.__posterReadyBlob(poster);
             if(ready && window.__posterDeliver) { window.__posterDeliver(ready, fname, title); return; }
@@ -31407,6 +31412,103 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
     return Promise.resolve();
   };
+
+  /* ---------- LEMBAR SIMPAN POSTER (iPhone/iPad) ----------
+     Meniru modal "Download Jadwal" di admin: pratinjau poster + tombol Download + tombol Bagikan.
+     Lembar dibuka LANGSUNG saat tombol disentuh, foto poster disiapkan di latar, lalu tombol Bagikan
+     memanggil navigator.share secara langsung saat disentuh (syarat Safari iPhone). */
+  window.__posterSheet = function(poster, fname, title, cfg){
+    cfg = cfg || {};
+    var old = document.getElementById('poster-sheet-ios'); if(old) old.remove();
+    var box = document.createElement('div'); box.id = 'poster-sheet-ios';
+    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:rgba(6,16,17,.95);display:flex;flex-direction:column;font-family:"Plus Jakarta Sans",Poppins,Arial,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent';
+    var stage = document.createElement('div');
+    stage.style.cssText = 'flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 8px;text-align:center';
+    var note = document.createElement('div');
+    note.style.cssText = 'flex:none;min-height:16px;padding:0 18px 10px;font-size:11.5px;font-weight:700;line-height:1.4;text-align:center;color:#9fb6b6';
+    var actions = document.createElement('div');
+    actions.style.cssText = 'flex:none;display:flex;gap:10px;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 16px)';
+    var btnCss = 'flex:1 1 0;min-height:52px;border:0;border-radius:999px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;';
+    var bDl = document.createElement('button'); bDl.type = 'button';
+    bDl.style.cssText = btnCss + 'background:#fff;color:#0a4a44';
+    var bSh = document.createElement('button'); bSh.type = 'button'; bSh.textContent = '\uD83D\uDCE4 Bagikan';
+    bSh.style.cssText = btnCss + 'background:#19757a;color:#fff;display:none';
+    var bX = document.createElement('button'); bX.type = 'button'; bX.setAttribute('aria-label', 'Tutup'); bX.textContent = '\u2715';
+    bX.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:800;font-family:inherit';
+    actions.appendChild(bDl); actions.appendChild(bSh);
+    box.appendChild(stage); box.appendChild(note); box.appendChild(actions); box.appendChild(bX);
+    document.body.appendChild(box);
+
+    var url = null, blob = null, file = null, closed = false, token = 0, guard = null;
+    function setNote(t, err){ note.textContent = t || ''; note.style.color = err ? '#fbbf24' : '#9fb6b6'; }
+    function revoke(){ if(url){ var u = url; url = null; setTimeout(function(){ URL.revokeObjectURL(u); }, 2000); } }
+    function close(){ closed = true; clearTimeout(guard); box.remove(); revoke(); }
+    function showText(t, err){
+      stage.innerHTML = '';
+      var d = document.createElement('div'); d.textContent = t;
+      d.style.cssText = 'font-size:14px;font-weight:700;color:' + (err ? '#fbbf24' : '#d3eae7');
+      stage.appendChild(d);
+    }
+    function ready(b){
+      if(closed) return;
+      clearTimeout(guard);
+      blob = b; revoke(); url = URL.createObjectURL(b);
+      stage.innerHTML = '';
+      var im = document.createElement('img'); im.src = url; im.alt = fname;
+      im.style.cssText = 'display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default;-webkit-user-select:none;user-select:none';
+      stage.appendChild(im);
+      file = null;
+      try{ file = new File([b], fname, { type: 'image/jpeg' }); }catch(e){}
+      var canShare = false;
+      try{ canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); }catch(e){}
+      bDl.disabled = false; bDl.style.opacity = '1'; bDl.textContent = '\u2B07\uFE0F Download';
+      bSh.style.display = canShare ? '' : 'none'; bSh.disabled = false;
+      setNote(canShare ? 'Poster siap. Ketuk Bagikan lalu pilih \u201CSimpan Gambar\u201D, atau tekan lama gambar.' : 'Poster siap. Tekan lama gambar lalu pilih \u201CSimpan ke Foto\u201D.');
+    }
+    function fail(){
+      if(closed) return;
+      clearTimeout(guard);
+      blob = null; file = null;
+      showText('Poster belum bisa dibuat.', true);
+      bSh.style.display = 'none';
+      bDl.disabled = false; bDl.style.opacity = '1'; bDl.textContent = '\uD83D\uDD04 Coba lagi';
+      setNote('Pastikan internet aktif lalu ketuk Coba lagi.', true);
+    }
+    function run(){
+      var my = ++token;
+      blob = null; file = null; revoke();
+      bDl.disabled = true; bDl.style.opacity = '.45'; bDl.textContent = '\u23F3 Menyiapkan\u2026';
+      bSh.style.display = 'none';
+      showText('Menyiapkan poster\u2026');
+      setNote('');
+      clearTimeout(guard);
+      guard = setTimeout(function(){ if(my === token && !blob) { token++; fail(); } }, 50000);
+      var rb = window.__posterReadyBlob(poster);
+      var p = rb ? Promise.resolve(rb) : window.__posterShot(poster, cfg).catch(function(e){
+        if(typeof cfg.fallback === 'function') return cfg.fallback();
+        throw e;
+      });
+      p.then(function(b){ if(my === token) ready(b); }, function(e){ console.warn('[Poster] sheet gagal:', e); if(my === token) fail(); });
+    }
+    bDl.onclick = function(){
+      if(!blob){ poster.__shot = null; run(); return; }
+      var u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+      setNote('Download dimulai (tersimpan di aplikasi Files). Untuk ke Foto, pakai Bagikan atau tekan lama gambar.');
+    };
+    /* PENTING: navigator.share dipanggil langsung di handler sentuhan, tanpa await sebelumnya */
+    bSh.onclick = function(){
+      if(!file || !navigator.share) return;
+      navigator.share({ files: [file], title: title }).catch(function(e){
+        if(e && e.name === 'AbortError') return;
+        setNote('Tidak bisa membagikan. Tekan lama gambar lalu pilih \u201CSimpan ke Foto\u201D.', true);
+      });
+    };
+    bX.onclick = close;
+    box.addEventListener('click', function(e){ if(e.target === box || e.target === stage) close(); });
+    run();
+  };
   function slug(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   function fileName(poster){
     var a = slug((document.getElementById('mf-name-a') || {}).textContent) || 'tim';
@@ -31416,6 +31518,8 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   }
   function save(poster, btn){
     var fname = fileName(poster);
+    /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
+    if(IS_IOS_P && window.__posterSheet){ window.__posterSheet(poster, fname, 'Sandaga Minisoccer', {}); return; }
     /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
     var ready = window.__posterReadyBlob(poster);
     if(ready){ window.__posterDeliver(ready, fname, 'Sandaga Minisoccer'); return; }
