@@ -7799,16 +7799,10 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob gagal')), 'image/jpeg', .92));
         }
         async function saveLoyaltyPoster(poster, nama) {
+            if((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return; /* iPhone: fungsi simpan dinonaktifkan */
             const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
             const fname = 'reward-' + slug + '.jpg';
             const title = 'Team Loyalty Reward Sandaga Minisoccer';
-            /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
-            if(window.__posterSheet && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
-                const __rdy = window.__posterReadyBlob && window.__posterReadyBlob(poster);
-                if(__rdy && window.__posterDeliver) { window.__posterDeliver(__rdy, fname, title); return; }
-                window.__posterSheet(poster, fname, title, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob, fallback: () => renderLoyaltyPosterBlob(poster) });
-                return;
-            }
             /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
             const ready = window.__posterReadyBlob && window.__posterReadyBlob(poster);
             if(ready && window.__posterDeliver) { window.__posterDeliver(ready, fname, title); return; }
@@ -7816,7 +7810,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             if(btn) btn.disabled = true;
             try {
                 const blob = await (window.__posterShot
-                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
+                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
                     : renderLoyaltyPosterBlob(poster));
                 if(window.__posterDeliver) { await window.__posterDeliver(blob, fname, title); return; }
                 const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -7830,19 +7824,17 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         function addLoyaltyDlBtn(inner, info) {
             const poster = inner.querySelector('.loy-p916');
             if(!poster) return;
+            if((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return; /* iPhone: tombol Simpan/Download poster Reward dihilangkan */
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'p9-dl';
-            const __iosBtn = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-            b.setAttribute('aria-label', __iosBtn ? 'Bagikan poster' : 'Simpan poster'); b.title = __iosBtn ? 'Bagikan poster' : 'Simpan poster';
-            b.innerHTML = __iosBtn
-                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>'
-                : LOY_DL_ICON;
+            b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
+            b.innerHTML = LOY_DL_ICON;
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
             /* iPhone: foto poster disiapkan di latar belakang supaya tombol langsung bisa membagikan */
-            [300, 1600].forEach(ms => setTimeout(() => {
+            [1000, 2800].forEach(ms => setTimeout(() => {
                 if(!poster.isConnected || !window.__posterPrefetch) return;
-                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob });
+                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') });
             }, ms));
         }
         function closeLoyaltyPoster() {
@@ -31132,7 +31124,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   }
   function loadH2C(){ return loadLib('html2canvas', H2C_URLS); }
   function loadH2I(){ return loadLib('htmlToImage', H2I_URLS); }
-  function preload(){ if(IS_IOS_P) return Promise.resolve(); /* iPhone: pakai canvas, tidak perlu unduh pustaka foto & font */ buildFontCSS(); return loadH2I().catch(function(){}); }
+  function preload(){ if(IS_IOS_P) return Promise.resolve(); buildFontCSS(); return loadH2I().catch(function(){}); }
 
   /* Tunggu semua gambar di poster (logo tim, ikon) selesai dimuat & didecode sebelum difoto */
   function imagesReady(poster){
@@ -31347,162 +31339,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     }), 20000, 'html2canvas');
   }
 
-
-  /* ---------- GAMBAR POSTER SPARING / FOUNDED LANGSUNG DI CANVAS (cara yang sama dengan poster Jadwal di admin) ----------
-     Di iPhone, memfoto elemen HTML lewat SVG sering gagal/kosong. Karena itu latar, logo, nama tim, tanggal & jam
-     digambar ulang di canvas mengikuti posisi elemen yang tampil di layar. */
-  function mfVisible(el){
-    if(!el || !el.getClientRects().length) return false;
-    var cs = getComputedStyle(el);
-    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) !== 0;
-  }
-  function mfLoadImg(src){
-    return new Promise(function(res){
-      if(!src) return res(null);
-      var done = false, im = new Image();
-      function fin(v){ if(!done){ done = true; res(v); } }
-      im.onload = function(){ (im.decode ? im.decode() : Promise.resolve()).catch(function(){}).then(function(){ fin(im); }); };
-      im.onerror = function(){ fin(null); };
-      setTimeout(function(){ fin(null); }, 8000);
-      im.src = src;
-    });
-  }
-  function drawMatchBlob(poster){
-    var pr = poster.getBoundingClientRect();
-    if(!pr.width || !pr.height) return Promise.reject(new Error('poster tidak terlihat'));
-    var W = 1080, S = W / pr.width, H = Math.round(pr.height * S);
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var ctx = cv.getContext('2d');
-    var hasLS = 'letterSpacing' in ctx;
-    function rel(r){ return { x: (r.left - pr.left) * S, y: (r.top - pr.top) * S, w: r.width * S, h: r.height * S }; }
-    /* skala elemen (termasuk scale poster & scale atur posisi) terhadap kanvas */
-    function kOf(el){ var w = el.offsetWidth, r = el.getBoundingClientRect(); return ((w && r.width) ? r.width / w : pr.width / (poster.offsetWidth || pr.width)) * S; }
-    function noShadow(){ ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
-    function baseY(cy, fs, font){ ctx.font = font; var m = ctx.measureText('Hg'); var a = m.fontBoundingBoxAscent || fs * .8, d = m.fontBoundingBoxDescent || fs * .2; return cy + (a - d) / 2; }
-    function setLS(cs, k){ if(!hasLS) return; var v = parseFloat(cs.letterSpacing); ctx.letterSpacing = isFinite(v) ? (v * k) + 'px' : '0px'; }
-    function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-    function fontOf(cs, fs){ return (cs.fontStyle === 'italic' ? 'italic ' : '') + cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily; }
-    function textRect(el){ var rg = document.createRange(); rg.selectNodeContents(el); var r = rg.getBoundingClientRect(); return r.width ? r : el.getBoundingClientRect(); }
-    function shown(t, cs){ t = String(t || '').replace(/\s+/g, ' ').trim(); return cs.textTransform === 'uppercase' ? t.toUpperCase() : t; }
-
-    /* elemen teks yang akan digambar */
-    var names = ['mf-name-a', 'mf-name-b'].map(function(id){ return document.getElementById(id); }).filter(mfVisible);
-    var infos = ['mf-day', 'mf-date', 'mf-time'].map(function(id){ return document.getElementById(id); }).filter(mfVisible);
-    var contactBox = document.getElementById('mf-team-contact'), contacts = [];
-    if(contactBox && mfVisible(contactBox)){
-      var lb = contactBox.querySelector('.mf-team-contact-label'), nb = document.getElementById('mf-team-phone');
-      if(lb && mfVisible(lb)) contacts.push(lb);
-      if(nb && mfVisible(nb)) contacts.push(nb);
-    }
-    var allText = names.concat(infos, contacts);
-    var fontJobs = allText.map(function(el){ var cs = getComputedStyle(el); return document.fonts && document.fonts.load ? Promise.race([document.fonts.load(fontOf(cs, 32), el.textContent).catch(function(){}), wait(2500)]) : null; });
-
-    var bi = getComputedStyle(poster).backgroundImage || '', bm = bi.match(/url\((["']?)([\s\S]+?)\1\)/);
-    var logoImgs = [];
-    ['mf-logo-a', 'mf-logo-b'].forEach(function(id){
-      var box = document.getElementById(id);
-      if(box) Array.prototype.forEach.call(box.querySelectorAll('img'), function(im){ if(mfVisible(im)) logoImgs.push(im); });
-    });
-    var imgJobs = logoImgs.map(function(im){ return (im.complete && im.naturalWidth) ? (im.decode ? im.decode().catch(function(){}) : null) : new Promise(function(r){ im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); setTimeout(r, 4000); }); });
-
-    return Promise.all([mfLoadImg(bm ? bm[2] : ''), (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, wait(2500)]) : null)].concat(fontJobs, imgJobs)).then(function(a){
-      var bg = a[0];
-      /* latar (cover, tengah) */
-      if(bg && bg.naturalWidth){
-        var k0 = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), dw = bg.naturalWidth * k0, dh = bg.naturalHeight * k0;
-        ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, H);
-        ctx.drawImage(bg, (W - dw) / 2, (H - dh) / 2, dw, dh);
-      } else {
-        var g0 = ctx.createLinearGradient(0, 0, W * .6, H); g0.addColorStop(0, '#065f46'); g0.addColorStop(.5, '#0a2850'); g0.addColorStop(1, '#04122a');
-        ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
-      }
-
-      /* logo tim */
-      ['mf-logo-a', 'mf-logo-b'].forEach(function(id){
-        var box = document.getElementById(id); if(!box) return;
-        Array.prototype.forEach.call(box.querySelectorAll('img'), function(im){
-          if(!mfVisible(im) || !im.naturalWidth || im.naturalWidth <= 1) return;
-          var cs = getComputedStyle(im), b = rel(im.getBoundingClientRect());
-          var k = Math.min(b.w / im.naturalWidth, b.h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
-          var kk = kOf(im);
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, Math.min(1, parseFloat(cs.opacity) || 1));
-          if(cs.filter && cs.filter.indexOf('drop-shadow') > -1){ ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * kk; ctx.shadowOffsetY = 6 * kk; }
-          ctx.drawImage(im, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
-          ctx.restore();
-        });
-        Array.prototype.forEach.call(box.querySelectorAll('.mf-fallback, .mf-question'), function(el){
-          if(!mfVisible(el)) return;
-          var q = el.classList.contains('mf-question'), cs = getComputedStyle(el), b = rel(el.getBoundingClientRect()), kk = kOf(el);
-          var r = Math.min(b.w, b.h) / 2, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-          var g = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
-          if(q){ g.addColorStop(0, '#facc15'); g.addColorStop(1, '#ea580c'); } else { g.addColorStop(0, '#1d4ed8'); g.addColorStop(1, '#4338ca'); }
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * kk; ctx.shadowOffsetY = 6 * kk;
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-          noShadow();
-          if(q){ var bw = 4 * kk; ctx.lineWidth = bw; ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.beginPath(); ctx.arc(cx, cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke(); }
-          var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs);
-          ctx.fillStyle = q ? '#5c1a04' : '#fff'; ctx.textAlign = 'center'; ctx.font = font;
-          ctx.fillText(String(el.textContent || '').trim(), cx, baseY(cy, fs, font));
-          ctx.restore();
-        });
-      });
-
-      /* nama tim: pil hijau + bingkai emas + teks */
-      names.forEach(function(el){
-        var cs = getComputedStyle(el), b = rel(el.getBoundingClientRect()), kk = kOf(el);
-        if((cs.backgroundImage || '').indexOf('gradient') > -1){
-          ctx.save();
-          ctx.shadowColor = 'rgba(10,74,68,.35)'; ctx.shadowBlur = 8 * kk; ctx.shadowOffsetY = 3 * kk;
-          var g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); g.addColorStop(0, '#127a6b'); g.addColorStop(1, '#0a4a44');
-          rr(b.x, b.y, b.w, b.h, b.h / 2); ctx.fillStyle = g; ctx.fill(); noShadow();
-          var bw = 1.5 * kk; ctx.lineWidth = bw; ctx.strokeStyle = '#e6b73a'; rr(b.x + bw / 2, b.y + bw / 2, b.w - bw, b.h - bw, (b.h - bw) / 2); ctx.stroke();
-          ctx.restore();
-        }
-        var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs);
-        var avail = b.w - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 3) * kk;
-        var t = shown(el.textContent, cs);
-        ctx.save();
-        ctx.font = font; setLS(cs, kk);
-        while(t.length > 1 && ctx.measureText(t).width > avail){ t = t.replace(/….*$/, '').slice(0, -1) + '…'; }
-        ctx.fillStyle = cs.color; ctx.textAlign = 'center';
-        ctx.fillText(t, b.x + b.w / 2, baseY(b.y + b.h / 2, fs, font));
-        ctx.restore();
-      });
-
-      /* hari, tanggal, jam, dan nomor kontak (rata kiri) */
-      infos.concat(contacts).forEach(function(el){
-        var cs = getComputedStyle(el), r = textRect(el), b = rel(r), kk = kOf(el);
-        var t = shown(el.textContent, cs); if(!t) return;
-        var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs), y = baseY(b.y + b.h / 2, fs, font);
-        ctx.save();
-        ctx.font = font; setLS(cs, kk); ctx.textAlign = 'left';
-        if(el.id === 'mf-team-phone'){ ctx.fillStyle = 'rgba(255,244,214,.75)'; ctx.fillText(t, b.x, y + kk); }
-        ctx.fillStyle = cs.color; ctx.fillText(t, b.x, y);
-        ctx.restore();
-      });
-
-      return new Promise(function(res, rej){ cv.toBlob(function(bl){ bl ? res(bl) : rej(new Error('toBlob gagal')); }, 'image/jpeg', .92); });
-    });
-  }
-  /* iPhone: pakai gambar canvas lebih dulu. Poster Sparing/Founded memakai drawMatchBlob; poster lain (Reward) lewat cfg.canvasBlob */
-  function iosCanvasBlob(poster, cfg){
-    if(cfg && typeof cfg.canvasBlob === 'function') return Promise.resolve().then(function(){ return cfg.canvasBlob(poster); });
-    if(poster && poster.id === 'mf-poster') return drawMatchBlob(poster);
-    return null;
-  }
   function renderBlob(poster, cfg, noCapture){
-    if(IS_IOS_P){
-      var pc = iosCanvasBlob(poster, cfg);
-      if(pc) return withTimeout(pc, 25000, 'gambar canvas').catch(function(e){
-        console.warn('[Poster] canvas gagal, pakai render lama:', e);
-        return renderBlobWeb(poster, cfg, noCapture);
-      });
-    }
-    return renderBlobWeb(poster, cfg, noCapture);
-  }
-  function renderBlobWeb(poster, cfg, noCapture){
     var first = (canTabCapture() && !noCapture) ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
     return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
       console.warn('[Poster] render utama gagal, pakai cadangan:', err);
@@ -31572,103 +31409,6 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
     return Promise.resolve();
   };
-
-  /* ---------- LEMBAR SIMPAN POSTER (iPhone/iPad) ----------
-     Meniru modal "Download Jadwal" di admin: pratinjau poster + tombol Download + tombol Bagikan.
-     Lembar dibuka LANGSUNG saat tombol disentuh, foto poster disiapkan di latar, lalu tombol Bagikan
-     memanggil navigator.share secara langsung saat disentuh (syarat Safari iPhone). */
-  window.__posterSheet = function(poster, fname, title, cfg){
-    cfg = cfg || {};
-    var old = document.getElementById('poster-sheet-ios'); if(old) old.remove();
-    var box = document.createElement('div'); box.id = 'poster-sheet-ios';
-    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:rgba(6,16,17,.95);display:flex;flex-direction:column;font-family:"Plus Jakarta Sans",Poppins,Arial,sans-serif;color:#fff;-webkit-tap-highlight-color:transparent';
-    var stage = document.createElement('div');
-    stage.style.cssText = 'flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 8px;text-align:center';
-    var note = document.createElement('div');
-    note.style.cssText = 'flex:none;min-height:16px;padding:0 18px 10px;font-size:11.5px;font-weight:700;line-height:1.4;text-align:center;color:#9fb6b6';
-    var actions = document.createElement('div');
-    actions.style.cssText = 'flex:none;display:flex;gap:10px;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 16px)';
-    var btnCss = 'flex:1 1 0;min-height:52px;border:0;border-radius:999px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;';
-    var bDl = document.createElement('button'); bDl.type = 'button';
-    bDl.style.cssText = btnCss + 'background:#fff;color:#0a4a44';
-    var bSh = document.createElement('button'); bSh.type = 'button'; bSh.textContent = '\uD83D\uDCE4 Bagikan';
-    bSh.style.cssText = btnCss + 'background:#19757a;color:#fff;display:none';
-    var bX = document.createElement('button'); bX.type = 'button'; bX.setAttribute('aria-label', 'Tutup'); bX.textContent = '\u2715';
-    bX.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:18px;font-weight:800;font-family:inherit';
-    actions.appendChild(bDl); actions.appendChild(bSh);
-    box.appendChild(stage); box.appendChild(note); box.appendChild(actions); box.appendChild(bX);
-    document.body.appendChild(box);
-
-    var url = null, blob = null, file = null, closed = false, token = 0, guard = null;
-    function setNote(t, err){ note.textContent = t || ''; note.style.color = err ? '#fbbf24' : '#9fb6b6'; }
-    function revoke(){ if(url){ var u = url; url = null; setTimeout(function(){ URL.revokeObjectURL(u); }, 2000); } }
-    function close(){ closed = true; clearTimeout(guard); box.remove(); revoke(); }
-    function showText(t, err){
-      stage.innerHTML = '';
-      var d = document.createElement('div'); d.textContent = t;
-      d.style.cssText = 'font-size:14px;font-weight:700;color:' + (err ? '#fbbf24' : '#d3eae7');
-      stage.appendChild(d);
-    }
-    function ready(b){
-      if(closed) return;
-      clearTimeout(guard);
-      blob = b; revoke(); url = URL.createObjectURL(b);
-      stage.innerHTML = '';
-      var im = document.createElement('img'); im.src = url; im.alt = fname;
-      im.style.cssText = 'display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default;-webkit-user-select:none;user-select:none';
-      stage.appendChild(im);
-      file = null;
-      try{ file = new File([b], fname, { type: 'image/jpeg' }); }catch(e){}
-      var canShare = false;
-      try{ canShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); }catch(e){}
-      bDl.disabled = false; bDl.style.opacity = '1'; bDl.textContent = '\u2B07\uFE0F Download';
-      bSh.style.display = canShare ? '' : 'none'; bSh.disabled = false;
-      setNote(canShare ? 'Poster siap. Ketuk Bagikan lalu pilih \u201CSimpan Gambar\u201D, atau tekan lama gambar.' : 'Poster siap. Tekan lama gambar lalu pilih \u201CSimpan ke Foto\u201D.');
-    }
-    function fail(){
-      if(closed) return;
-      clearTimeout(guard);
-      blob = null; file = null;
-      showText('Poster belum bisa dibuat.', true);
-      bSh.style.display = 'none';
-      bDl.disabled = false; bDl.style.opacity = '1'; bDl.textContent = '\uD83D\uDD04 Coba lagi';
-      setNote('Pastikan internet aktif lalu ketuk Coba lagi.', true);
-    }
-    function run(){
-      var my = ++token;
-      blob = null; file = null; revoke();
-      bDl.disabled = true; bDl.style.opacity = '.45'; bDl.textContent = '\u23F3 Menyiapkan\u2026';
-      bSh.style.display = 'none';
-      showText('Menyiapkan poster\u2026');
-      setNote('');
-      clearTimeout(guard);
-      guard = setTimeout(function(){ if(my === token && !blob) { token++; fail(); } }, 50000);
-      var rb = window.__posterReadyBlob(poster);
-      var p = rb ? Promise.resolve(rb) : window.__posterShot(poster, cfg).catch(function(e){
-        if(typeof cfg.fallback === 'function') return cfg.fallback();
-        throw e;
-      });
-      p.then(function(b){ if(my === token) ready(b); }, function(e){ console.warn('[Poster] sheet gagal:', e); if(my === token) fail(); });
-    }
-    bDl.onclick = function(){
-      if(!blob){ poster.__shot = null; run(); return; }
-      var u = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
-      setNote('Download dimulai (tersimpan di aplikasi Files). Untuk ke Foto, pakai Bagikan atau tekan lama gambar.');
-    };
-    /* PENTING: navigator.share dipanggil langsung di handler sentuhan, tanpa await sebelumnya */
-    bSh.onclick = function(){
-      if(!file || !navigator.share) return;
-      navigator.share({ files: [file], title: title }).catch(function(e){
-        if(e && e.name === 'AbortError') return;
-        setNote('Tidak bisa membagikan. Tekan lama gambar lalu pilih \u201CSimpan ke Foto\u201D.', true);
-      });
-    };
-    bX.onclick = close;
-    box.addEventListener('click', function(e){ if(e.target === box || e.target === stage) close(); });
-    run();
-  };
   function slug(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   function fileName(poster){
     var a = slug((document.getElementById('mf-name-a') || {}).textContent) || 'tim';
@@ -31677,13 +31417,8 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     return 'match-' + a + (b ? '-vs-' + b : '') + '.jpg';
   }
   function save(poster, btn){
+    if(IS_IOS_P) return; /* iPhone: fungsi simpan dinonaktifkan */
     var fname = fileName(poster);
-    /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
-    if(IS_IOS_P && window.__posterSheet){
-      var rdy = window.__posterReadyBlob(poster);
-      if(rdy){ window.__posterDeliver(rdy, fname, 'Sandaga Minisoccer'); return; } /* foto sudah siap: langsung menu Bagikan */
-      window.__posterSheet(poster, fname, 'Sandaga Minisoccer', {}); return;
-    }
     /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
     var ready = window.__posterReadyBlob(poster);
     if(ready){ window.__posterDeliver(ready, fname, 'Sandaga Minisoccer'); return; }
@@ -31708,21 +31443,15 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       ev.stopPropagation();
       posBtn.classList.toggle('on', overlay.classList.toggle('mf-pos-open'));
     });
-    if(IS_IOS_P){
-      /* iPhone: tombol Simpan diganti Bagikan */
-      saveBtn.setAttribute('aria-label', 'Bagikan poster');
-      saveBtn.querySelector('span').textContent = 'Bagikan';
-      saveBtn.querySelector('i').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>';
-    }
-    saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
+    if(IS_IOS_P){ saveBtn.remove(); } /* iPhone: tombol Simpan/Download dihilangkan */
+    else saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
     new MutationObserver(function(){
       if(overlay.classList.contains('mf-open')){
         preload();
         /* iPhone: foto poster disiapkan di latar belakang supaya tombol Simpan langsung bisa dipakai */
-        if(IS_IOS_P){ [250, 1600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) window.__posterPrefetch(poster, {}); }, ms); }); }
-        else [900, 2600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) loadH2I().then(function(){ window.__posterPrefetch(poster, {}); }).catch(function(){}); }, ms); });
+        if(!IS_IOS_P) [900, 2600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) loadH2I().then(function(){ window.__posterPrefetch(poster, {}); }).catch(function(){}); }, ms); });
       }
       else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });

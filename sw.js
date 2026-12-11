@@ -1,7 +1,7 @@
 // sw.js — Service Worker untuk PWA Booking Lapangan
 // Naikkan angka versi ini setiap kali kamu update tampilan/isi index.html
 // supaya cache lama dibuang.
-const CACHE_NAME = 'booking-lapangan-cache-v34';
+const CACHE_NAME = 'booking-lapangan-cache-v35';
 
 // File inti yang di-cache supaya web tetap terbuka walau sinyal lemah.
 const CORE_ASSETS = [
@@ -16,9 +16,13 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS).catch(() => {
-        // Kalau salah satu file tidak ditemukan, instalasi tetap lanjut.
-      });
+      // Ambil salinan TERBARU dari server (cache:'reload'), bukan dari cache browser.
+      // Kalau salah satu file tidak ditemukan, instalasi tetap lanjut.
+      return Promise.all(CORE_ASSETS.map((url) =>
+        fetch(new Request(url, { cache: 'reload' }))
+          .then((res) => (res && res.ok ? cache.put(url, res) : null))
+          .catch(() => null)
+      ));
     })
   );
   self.skipWaiting();
@@ -28,14 +32,19 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      );
+      const lama = keys.filter((key) => key !== CACHE_NAME);
+      return Promise.all(lama.map((key) => caches.delete(key)))
+        .then(() => self.clients.claim())
+        .then(() => {
+          // Hanya saat naik versi (ada cache lama): muat ulang halaman yang sedang terbuka
+          // supaya langsung memakai versi baru tanpa harus dibuka dua kali.
+          if (!lama.length) return null;
+          return self.clients.matchAll({ type: 'window' }).then((wins) =>
+            Promise.all(wins.map((c) => (c.navigate ? c.navigate(c.url).catch(() => null) : null)))
+          );
+        });
     })
   );
-  self.clients.claim();
 });
 
 // Strategi: CACHE DULU, perbarui di latar belakang (stale-while-revalidate).
