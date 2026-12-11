@@ -6800,6 +6800,72 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         const db = getDatabase(app);
 
         // =====================================================================
+        // PEMUATAN DATA BERTAHAP + CACHE (stale-while-revalidate)
+        // Tahap 1 : hanya MEMBER + BOOKING (yang dibutuhkan menu Booking).
+        // Tahap 2 : setelah Booking siap -> sparring, member tanpa jadwal,
+        //           lalu latar poster, semuanya di latar belakang.
+        // Pindah menu: data menu itu langsung diprioritaskan (tidak menunggu).
+        // Cache    : data terakhir disimpan di localStorage, dipakai langsung
+        //            saat aplikasi dibuka, lalu diperbarui dari Firebase.
+        // =====================================================================
+        const DC_PREFIX = 'sandagaDataC1:', DC_TTL = 24 * 3600 * 1000;
+        function dcGet(name) {
+            try {
+                const raw = localStorage.getItem(DC_PREFIX + name);
+                if(!raw) return null;
+                const o = JSON.parse(raw);
+                if(!o || (Date.now() - o.t) > DC_TTL) { localStorage.removeItem(DC_PREFIX + name); return null; }
+                return o;
+            } catch(e) { return null; }
+        }
+        function dcSet(name, val, extra) {
+            try { localStorage.setItem(DC_PREFIX + name, JSON.stringify({ t: Date.now(), x: extra || '', v: val == null ? null : val })); } catch(e) {}
+        }
+        // Pembungkus snapshot palsu supaya handler yang sama bisa dipakai untuk data cache.
+        function dcSnap(val) {
+            const v = val || {};
+            const keys = Object.keys(v);
+            return { exists: () => keys.length > 0, val: () => (val == null ? null : val), forEach: (cb) => { for(const k of keys) { if(cb({ key: k, val: () => v[k] }) === true) break; } } };
+        }
+        const __started = {};
+        function startOnce(name, fn) {
+            if(__started[name]) return;
+            __started[name] = true;
+            try { fn(); } catch(e) { __started[name] = false; console.warn('Gagal memulai', name, e); }
+        }
+        // Tanda data SUDAH diperbarui dari Firebase (bukan sekadar dari cache).
+        const __fresh = { member: false, booking: false };
+        let __freshResolve;
+        window.__sandagaFreshPromise = new Promise(r => { __freshResolve = r; });
+        window.__sandagaDataFresh = () => __fresh.member && __fresh.booking;
+        function __markFresh(k) {
+            __fresh[k] = true;
+            if(__fresh.member && __fresh.booking) { __freshResolve(); startSecondaryData(); }
+        }
+        function startSecondaryData() {
+            startOnce('secondary', () => {
+                const run = () => {
+                    startOnce('sparring', startSparringListener);
+                    startOnce('memberTJ', startMemberTanpaJadwalListener);
+                    setTimeout(() => { if(window.__startPosterBg) window.__startPosterBg(); }, 2500);
+                };
+                if('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1500 });
+                else setTimeout(run, 300);
+            });
+        }
+        // Jaring pengaman: kalau koneksi sangat lambat, tahap 2 tetap jalan.
+        setTimeout(startSecondaryData, 12000);
+        // Dipanggil showPage(): menu yang dibuka memulai datanya SEKARANG (prioritas).
+        window.__ensureData = (id) => {
+            if(id === 'customer-sparring') {
+                startOnce('sparring', startSparringListener);
+                setTimeout(() => { if(window.__startPosterBg) window.__startPosterBg(); }, 1500);
+            }
+            if(id === 'customer-member') startOnce('memberTJ', startMemberTanpaJadwalListener);
+            if(id === 'customer-loyalty') setTimeout(() => { if(window.__startPosterBg) window.__startPosterBg(); }, 1500);
+        };
+
+        // =====================================================================
         // KOMPRES GAMBAR OTOMATIS (logo tim & latar poster dari Firebase)
         // Gambar base64 yang besar diperkecil lewat canvas ke WebP (cadangan: PNG)
         // sehingga memori, decode, dan render jauh lebih ringan.
@@ -6905,8 +6971,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             }, (err) => console.warn('Latar poster admin gagal dimuat, pakai bawaan:', err));
             // Tidak ikut berebut bandwidth saat startup: dimulai setelah halaman tampil.
             /* dimulai setelah data utama (jadwal/booking/sparing) sempat tampil: latar berukuran besar tidak boleh menahan loading */
-            if (document.readyState === 'complete') setTimeout(startPosterBg, 6000);
-            else window.addEventListener('load', () => setTimeout(startPosterBg, 6000), { once: true });
+            window.__startPosterBg = (() => { let done = false; return () => { if(done) return; done = true; startPosterBg(); }; })();
         })();
 
         function getLocalDateString(date = new Date()) {
@@ -7269,6 +7334,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const page = document.getElementById('page-' + id);
             if(!page) return;
             page.classList.remove('hidden');
+            if(window.__ensureData) window.__ensureData(id);
             if(id === 'keluar') cekSaldoSumberCash();
             if(id === 'masuk') updateDropdownTimMasuk();
             if(id === 'monthly-recap') renderMonthlyRecap();
@@ -7533,6 +7599,12 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             if(!box) return;
             // Cache hanya dipakai bila ada isinya (daftar kosong tidak boleh "menempel" 60 detik)
             if(!force && loyTopCache.list && loyTopCache.list.length && Date.now() - loyTopCache.at < 60000) { renderLoyaltyTop(loyTopCache.list); return; }
+            if(!loyTopCache.list) {
+                try {
+                    const c = JSON.parse(localStorage.getItem('sandagaLoyTopC1') || 'null');
+                    if(c && c.list && c.list.length && Date.now() - c.at < 24 * 3600 * 1000) { loyTopCache = { at: 0, list: c.list }; renderLoyaltyTop(c.list); }
+                } catch(e) {}
+            }
             if(!loyTopCache.list || !loyTopCache.list.length) box.innerHTML = '<div class="loy-top-empty">Memuat peringkat...</div>';
             let raw = null, errCode = '';
             try {
@@ -7559,6 +7631,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const list = Object.keys(raw).map(k => loyaltyInfoFrom(k, raw[k])).filter(x => x.poin > 0)
                 .sort((a, b) => b.poin - a.poin || (a.last === b.last ? 0 : (b.last > a.last ? 1 : -1)) || b.upd - a.upd || a.nama.localeCompare(b.nama, 'id')).slice(0, 10);
             loyTopCache = { at: Date.now(), list };
+            try { localStorage.setItem('sandagaLoyTopC1', JSON.stringify(loyTopCache)); } catch(e) {}
             renderLoyaltyTop(list);
         }
         // ---- Unduh poster reward: gambar digambar ulang di canvas dari posisi elemen yang tampil ----
@@ -8823,6 +8896,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         window.submitCustomerBooking = async (e) => {
             e.preventDefault();
+            // Data jadwal yang tampil bisa saja dari cache; pastikan sudah diperbarui
+            // dari Firebase sebelum memvalidasi slot supaya tidak terjadi booking ganda.
+            if(window.__sandagaDataFresh && !window.__sandagaDataFresh()) {
+                await Promise.race([window.__sandagaFreshPromise, new Promise(r => setTimeout(r, 8000))]);
+                if(!window.__sandagaDataFresh()) {
+                    alert('Data jadwal belum terbarui. Periksa koneksi lalu coba lagi.');
+                    return;
+                }
+            }
             let tglInput = document.getElementById('cust-tanggal').value;
             if(!tglInput) {
                 alert('Silakan pilih tanggal main terlebih dahulu.');
@@ -9791,7 +9873,7 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
             loadJamKosongCustomer();
         }
 
-        onValue(ref(db, 'member'), (snapshot) => {
+        const handleMemberSnap = (snapshot) => {
             globalCache.member = {};
             globalCache.memberTanpaJadwal = globalCache.memberTanpaJadwal || {};
             if (snapshot.exists()) {
@@ -9824,11 +9906,18 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
             customerScheduleMemberDataReady = true;
             maybeHideCustomerScheduleLoader();
             maybeHideCustomerBookingLoader();
+        };
+        // Tampilkan dulu dari cache (instan), lalu perbarui dari Firebase.
+        try { const c = dcGet('member'); if(c) handleMemberSnap(dcSnap(c.v)); } catch(e) { console.warn('cache member', e); }
+        onValue(ref(db, 'member'), (snapshot) => {
+            handleMemberSnap(snapshot);
+            dcSet('member', snapshot.val());
+            __markFresh('member');
         });
 
         // Sinkronkan member tanpa jadwal tetap jika fitur tersebut menyimpan
         // datanya pada node Firebase khusus.
-        onValue(ref(db, 'memberTanpaJadwal'), (snapshot) => {
+        const handleMemberTJSnap = (snapshot) => {
             // Jangan menghapus data tanpa jadwal yang mungkin tersimpan langsung
             // di node `member` ketika node khusus ini belum ada.
             const merged = { ...(globalCache.memberTanpaJadwal || {}) };
@@ -9847,7 +9936,14 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
             }
             globalCache.memberTanpaJadwal = merged;
             renderCustomerMember();
-        });
+        };
+        function startMemberTanpaJadwalListener() {
+            onValue(ref(db, 'memberTanpaJadwal'), (snapshot) => {
+                handleMemberTJSnap(snapshot);
+                dcSet('memberTJ', snapshot.val());
+            });
+        }
+        try { const c = dcGet('memberTJ'); if(c && c.v) handleMemberTJSnap(dcSnap(c.v)); } catch(e) { console.warn('cache memberTJ', e); }
 
         // PATCH PERFORMA — LOGO TIM DITUNDA (LAZY LOAD):
         // Node 'teamLogos' menyimpan gambar logo dalam bentuk base64 langsung
@@ -9897,13 +9993,26 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
         }
         let bookingFullHistoryLoaded = false;
         const bookingQueryTodayOnwards = query(ref(db, 'booking'), orderByChild('tgl'), startAt(getLocalMonthStartString()));
+        // Cache booking hanya dipakai kalau bulannya sama dengan bulan sekarang.
+        try {
+            const c = dcGet('booking');
+            if(c && c.x === getLocalMonthStartString()) {
+                globalCache.booking = c.v || {};
+                customerScheduleBookingDataReady = true;
+                renderAll();
+                maybeHideCustomerScheduleLoader();
+                maybeHideCustomerBookingLoader();
+            }
+        } catch(e) { console.warn('cache booking', e); }
         onValue(bookingQueryTodayOnwards, (snapshot) => {
             if(bookingFullHistoryLoaded) return; // riwayat lengkap sudah mengambil alih, jangan ditimpa subset ini
             globalCache.booking = snapshot.val() || {};
+            dcSet('booking', snapshot.val(), getLocalMonthStartString());
             customerScheduleBookingDataReady = true;
             renderAll();
             maybeHideCustomerScheduleLoader();
             maybeHideCustomerBookingLoader();
+            __markFresh('booking');
         });
 
         // Dipersempit: hanya ambil data sparring dengan tanggal >= hari ini
@@ -9911,12 +10020,27 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
         // tanggal lampau tidak lagi ikut terunduh, supaya loading customer
         // tidak perlu menunggu seluruh data lama yang sudah menumpuk.
         const sparringQueryTodayOnwards = query(ref(db, 'sparring'), orderByChild('tanggal'), startAt(getLocalDateString()));
-        onValue(sparringQueryTodayOnwards, (snapshot) => {
-            globalCache.sparring = snapshot.val() || {};
-            customerSparringDataReady = true;
-            renderCustomerSparring();
-            hideCustomerSparringLoader();
-        });
+        function startSparringListener() {
+            onValue(sparringQueryTodayOnwards, (snapshot) => {
+                globalCache.sparring = snapshot.val() || {};
+                dcSet('sparring', snapshot.val());
+                customerSparringDataReady = true;
+                renderCustomerSparring();
+                hideCustomerSparringLoader();
+            });
+        }
+        // Cache sparring: buang yang tanggalnya sudah lewat, lalu tampilkan instan.
+        try {
+            const c = dcGet('sparring');
+            if(c) {
+                const t = getLocalDateString(), all = c.v || {}, f = {};
+                Object.keys(all).forEach(k => { if(all[k] && String(all[k].tanggal || '') >= t) f[k] = all[k]; });
+                globalCache.sparring = f;
+                customerSparringDataReady = true;
+                renderCustomerSparring();
+                hideCustomerSparringLoader();
+            }
+        } catch(e) { console.warn('cache sparring', e); }
 
         // Data khusus admin (riwayat booking lengkap, pemasukan, minuman,
         // pengeluaran) sudah tidak pernah diambil sama sekali di web customer
@@ -31732,3 +31856,22 @@ html body #adm-jaga-card .adm-svc-txt span{font-size:.72rem!important;white-spac
 @media(max-width:380px){html body #adm-jaga-card .adm-svc-txt span{font-size:.64rem!important}}
 @media(min-width:901px){html body #adm-jaga-card .adm-svc-txt span{font-size:.82rem!important}}
 </style>
+<style id="member-desktop-header-gap">
+/* Desktop/tablet: jarak antara header (List Member / Daftar Harga) dan kartu di bawahnya.
+   Dipasang di grid (bukan margin header) supaya tidak kalah oleh aturan header lain. */
+@media (min-width:641px){
+  html body:not(#mg0):not(#mg1):not(#mg2):not(#mg3) #page-customer-member .customer-member-grid{
+    padding-top:18px !important;
+    margin-top:0 !important;
+    box-sizing:border-box !important;
+  }
+}
+@media (min-width:641px){
+  html body:not(#pg0):not(#pg1):not(#pg2):not(#pg3) #page-customer-price .customer-price-grid{
+    padding-top:18px !important;
+    margin-top:0 !important;
+    box-sizing:border-box !important;
+  }
+}
+</style>
+
