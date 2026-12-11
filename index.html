@@ -7715,20 +7715,13 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const btn = poster.querySelector('.p9-dl');
             if(btn) btn.disabled = true;
             try {
+                const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
+                const fname = 'reward-' + slug + '.jpg';
+                const title = 'Team Loyalty Reward Sandaga Minisoccer';
                 const blob = await (window.__posterShot
                     ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
                     : renderLoyaltyPosterBlob(poster));
-                const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
-                const fname = 'reward-' + slug + '.jpg';
-                const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-                if(isIOS && navigator.share) {
-                    const f = new File([blob], fname, { type: 'image/jpeg' });
-                    try {
-                        if(navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Team Loyalty Reward Sandaga Minisoccer' }); return; }
-                    } catch(e) { if(e && e.name === 'AbortError') return; }
-                    alert('Poster belum bisa dibagikan. Coba lagi.');
-                    return;
-                }
+                if(window.__posterDeliver) { await window.__posterDeliver(blob, fname, title); return; }
                 const url = URL.createObjectURL(blob), a = document.createElement('a');
                 a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -7746,6 +7739,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             b.innerHTML = LOY_DL_ICON;
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
+            setTimeout(() => { try { if(window.__posterPrefetch && poster.isConnected) window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') }); } catch(e) {} }, 1500);
         }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
@@ -31039,6 +31033,13 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       !/Android|iP(hone|ad|od)/i.test(navigator.userAgent));
   }
   function wait(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  /* batas waktu: Safari kadang tidak pernah menyelesaikan render SVG -> jangan menggantung selamanya */
+  function withTimeout(p, ms, label){
+    return new Promise(function(res, rej){
+      var t = setTimeout(function(){ rej(new Error((label || 'proses') + ' terlalu lama')); }, ms);
+      Promise.resolve(p).then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); });
+    });
+  }
   function captureTab(poster, overlay){
     overlay = overlay || document.getElementById('mf-overlay');
     var prevTransform = poster.style.transform;
@@ -31106,8 +31107,8 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
         style: { transform: 'none', borderRadius: '0', boxShadow: 'none', margin: '0' }
       };
       /* Safari kadang melewatkan gambar pada render pertama: render sekali "pemanasan" dulu */
-      var first = isSafari ? lib.toCanvas(poster, opts).catch(function(){}) : Promise.resolve();
-      return first.then(function(){ return lib.toCanvas(poster, opts); });
+      var first = isSafari ? withTimeout(lib.toCanvas(poster, opts), 9000, 'render awal').catch(function(){}) : Promise.resolve();
+      return first.then(function(){ return withTimeout(lib.toCanvas(poster, opts), 12000, 'render SVG'); });
     }).then(function(c){
       if(canvasLooksBlank(c)) throw new Error('hasil render kosong');
       return c;
@@ -31116,7 +31117,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
 
   /* CADANGAN: html2canvas (dipakai hanya bila render utama gagal) */
   function renderLegacy(poster){
-    return Promise.all([loadH2C(), (document.fonts && document.fonts.ready) || null, imagesReady(poster)]).then(function(a){
+    return withTimeout(Promise.all([loadH2C(), (document.fonts && document.fonts.ready) || null, imagesReady(poster)]).then(function(a){
       var w = poster.offsetWidth || 360;
       return a[0](poster, {
         scale: Math.min(4, 1080 / w), backgroundColor: null, useCORS: true, logging: false,
@@ -31126,11 +31127,11 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
           if(p){ p.style.transform = 'none'; p.style.borderRadius = '0'; p.style.boxShadow = 'none'; }
         }
       });
-    });
+    }), 20000, 'html2canvas');
   }
 
-  function renderBlob(poster, cfg){
-    var first = canTabCapture() ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
+  function renderBlob(poster, cfg, noCapture){
+    var first = (canTabCapture() && !noCapture) ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
     return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
       console.warn('[Poster] render utama gagal, pakai cadangan:', err);
       return renderLegacy(poster);
@@ -31139,7 +31140,58 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     });
   }
   /* dipakai juga oleh poster Reward (unduh poster tim) */
-  window.__posterShot = function(poster, cfg){ return renderBlob(poster, cfg); };
+  function posterSig(poster){
+    var imgs = Array.prototype.map.call(poster.querySelectorAll('img'), function(i){ return (i.currentSrc || i.src || '').length; }).join(',');
+    return poster.className + '|' + poster.textContent + '|' + imgs + '|' + poster.style.cssText.length + '|' + poster.offsetWidth;
+  }
+  /* Di iPhone tombol bagikan harus dipanggil langsung saat disentuh. Karena itu poster difoto lebih dulu
+     di latar belakang begitu dibuka, lalu saat tombol disentuh hasilnya langsung dibagikan. */
+  window.__posterPrefetch = function(poster, cfg){
+    if(!poster || canTabCapture()) return;
+    var sig = posterSig(poster);
+    if(poster.__shot && poster.__shot.sig === sig) return;
+    var pr = renderBlob(poster, cfg, true); pr.catch(function(){});
+    poster.__shot = { sig: sig, promise: pr };
+  };
+  window.__posterShot = function(poster, cfg){
+    var c = poster.__shot;
+    if(c && c.sig === posterSig(poster)) return c.promise.catch(function(){ poster.__shot = null; return renderBlob(poster, cfg); });
+    return renderBlob(poster, cfg);
+  };
+  function shareSheet(blob, fname, title){
+    return new Promise(function(done){
+      var url = URL.createObjectURL(blob), box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;font-family:Plus Jakarta Sans,Arial,sans-serif;color:#fff;text-align:center';
+      var im = document.createElement('img'); im.src = url; im.style.cssText = 'max-height:62vh;max-width:84vw;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+      var b1 = document.createElement('button'); b1.textContent = 'Bagikan / Simpan ke Foto';
+      b1.style.cssText = 'border:0;border-radius:999px;padding:13px 26px;font-weight:800;font-size:15px;background:#fff;color:#0a4a44';
+      var b2 = document.createElement('button'); b2.textContent = 'Tutup';
+      b2.style.cssText = 'border:0;background:none;color:#fff;font-weight:700;font-size:14px;padding:6px 14px;opacity:.85';
+      var tip = document.createElement('div'); tip.textContent = 'Atau tekan lama gambar, lalu pilih “Simpan ke Foto”.'; tip.style.cssText = 'font-size:12px;opacity:.75';
+      function close(){ box.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 2000); done(); }
+      b1.onclick = function(){
+        var f = new File([blob], fname, { type: 'image/jpeg' });
+        if(navigator.share) navigator.share({ files: [f], title: title }).then(close, function(e){ if(!(e && e.name === 'AbortError')) tip.textContent = 'Tekan lama gambar lalu pilih “Simpan ke Foto”.'; });
+        else tip.textContent = 'Tekan lama gambar lalu pilih “Simpan ke Foto”.';
+      };
+      b2.onclick = close;
+      box.appendChild(im); box.appendChild(b1); box.appendChild(tip); box.appendChild(b2); document.body.appendChild(box);
+    });
+  }
+  window.__posterDeliver = function(blob, fname, title){
+    var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if(isIOS && navigator.share){
+      var f = new File([blob], fname, { type: 'image/jpeg' });
+      if(navigator.canShare && navigator.canShare({ files: [f] })){
+        return navigator.share({ files: [f], title: title }).catch(function(e){ if(e && e.name === 'AbortError') return; return shareSheet(blob, fname, title); });
+      }
+      return shareSheet(blob, fname, title);
+    }
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    return Promise.resolve();
+  };
   function slug(t){ return String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   function fileName(poster){
     var a = slug((document.getElementById('mf-name-a') || {}).textContent) || 'tim';
@@ -31149,20 +31201,9 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   }
   function save(poster, btn){
     btn.disabled = true;
-    renderBlob(poster).then(function(blob){
-      var fname = fileName(poster);
-      var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      if(isIOS && navigator.share){
-        var f = new File([blob], fname, { type: 'image/jpeg' });
-        if(navigator.canShare && navigator.canShare({ files: [f] })){
-          return navigator.share({ files: [f], title: 'Sandaga Minisoccer' }).catch(function(e){ if(!(e && e.name === 'AbortError')) alert('Poster belum bisa dibagikan. Coba lagi.'); });
-        }
-        alert('Poster belum bisa dibagikan. Coba lagi.');
-        return;
-      }
-      var url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    var fname = fileName(poster);
+    window.__posterShot(poster, {}).then(function(blob){
+      return window.__posterDeliver(blob, fname, 'Sandaga Minisoccer');
     }).catch(function(err){
       console.warn('[Poster] gagal menyimpan:', err);
       alert('Poster belum bisa disimpan. Pastikan internet aktif lalu coba lagi.');
@@ -31185,7 +31226,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
     new MutationObserver(function(){
-      if(overlay.classList.contains('mf-open')) preload();
+      if(overlay.classList.contains('mf-open')){ preload(); setTimeout(function(){ window.__posterPrefetch(poster); }, 1200); }
       else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
   }
