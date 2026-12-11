@@ -7739,7 +7739,6 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             b.innerHTML = LOY_DL_ICON;
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
-            setTimeout(() => { try { if(window.__posterPrefetch && poster.isConnected) window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') }); } catch(e) {} }, 1500);
         }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
@@ -30977,7 +30976,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   }
   function loadH2C(){ return loadLib('html2canvas', H2C_URLS); }
   function loadH2I(){ return loadLib('htmlToImage', H2I_URLS); }
-  function preload(){ buildFontCSS(); return Promise.all([loadH2I().catch(function(){}), loadH2C().catch(function(){})]); }
+  function preload(){ buildFontCSS(); return loadH2I().catch(function(){}); }
 
   /* Tunggu semua gambar di poster (logo tim, ikon) selesai dimuat & didecode sebelum difoto */
   function imagesReady(poster){
@@ -31107,7 +31106,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
         style: { transform: 'none', borderRadius: '0', boxShadow: 'none', margin: '0' }
       };
       /* Safari kadang melewatkan gambar pada render pertama: render sekali "pemanasan" dulu */
-      var first = isSafari ? withTimeout(lib.toCanvas(poster, opts), 9000, 'render awal').catch(function(){}) : Promise.resolve();
+      var first = isSafari ? withTimeout(lib.toCanvas(poster, opts), 9000, 'render awal').then(function(wc){ try{ wc.width = wc.height = 0; }catch(e){} }, function(){}) : Promise.resolve();
       return first.then(function(){ return withTimeout(lib.toCanvas(poster, opts), 12000, 'render SVG'); });
     }).then(function(c){
       if(canvasLooksBlank(c)) throw new Error('hasil render kosong');
@@ -31226,7 +31225,7 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
     new MutationObserver(function(){
-      if(overlay.classList.contains('mf-open')){ preload(); setTimeout(function(){ window.__posterPrefetch(poster); }, 1200); }
+      if(overlay.classList.contains('mf-open')) preload();
       else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
   }
