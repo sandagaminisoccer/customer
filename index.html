@@ -6876,6 +6876,8 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             let posterQ = Promise.resolve();
             const posterSmall = (v) => {
                 if (!isImg(v)) return Promise.resolve('');
+                /* iPhone: jangan mengompres lewat canvas (berat & bisa menahan data lain); pakai gambar apa adanya */
+                if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return Promise.resolve(v);
                 const k = v.length + ':' + v.slice(-48);
                 if (!posterMemo.has(k)) {
                     const pr = posterQ.then(() => compressDataUrlImage(v, 1600, 0.82, 150000));
@@ -6902,8 +6904,9 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                 styleEl.textContent = css;
             }, (err) => console.warn('Latar poster admin gagal dimuat, pakai bawaan:', err));
             // Tidak ikut berebut bandwidth saat startup: dimulai setelah halaman tampil.
-            if (document.readyState === 'complete') setTimeout(startPosterBg, 800);
-            else window.addEventListener('load', () => setTimeout(startPosterBg, 800), { once: true });
+            /* dimulai setelah data utama (jadwal/booking/sparing) sempat tampil: latar berukuran besar tidak boleh menahan loading */
+            if (document.readyState === 'complete') setTimeout(startPosterBg, 6000);
+            else window.addEventListener('load', () => setTimeout(startPosterBg, 6000), { once: true });
         })();
 
         function getLocalDateString(date = new Date()) {
@@ -7743,6 +7746,8 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         function addLoyaltyDlBtn(inner, info) {
             const poster = inner.querySelector('.loy-p916');
             if(!poster) return;
+            /* iPhone/iPad: tombol Simpan poster disembunyikan */
+            if(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'p9-dl';
             b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
@@ -31232,6 +31237,8 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       posBtn.classList.toggle('on', overlay.classList.toggle('mf-pos-open'));
     });
     saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
+    /* iPhone/iPad: tombol Simpan poster disembunyikan */
+    if(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) saveBtn.remove();
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
     new MutationObserver(function(){
