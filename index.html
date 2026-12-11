@@ -30825,6 +30825,14 @@ html body:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):
 #loy-zoom .has-bg .p9-dots span.off{background:linear-gradient(180deg,#fffaf0,#f2e2b8);border:.7cqw solid #e0b955;box-shadow:inset 0 .4cqw .8cqw rgba(255,255,255,.9),0 .6cqw 1.4cqw rgba(120,80,0,.22)}
 #loy-zoom .p9-dots span b{font-family:'Anton','Plus Jakarta Sans',sans-serif;font-weight:400;font-size:5.6cqw;line-height:1;color:#b7791f}
 </style>
+<style id="mf-capture-names-fix-v1">
+/* Dipakai hanya saat poster difoto (unduh / bagikan): nama tim tidak dipotong "..." */
+#mf-poster.mf-capturing-names .mf-team-name{
+  overflow:visible !important; text-overflow:clip !important;
+  max-width:none !important; width:max-content !important;
+  white-space:nowrap !important;
+}
+</style>
 <style id="mf-team-name-pill-v1">
 /* POSTER SPARING / LAWAN: nama tim tidak lagi putih di atas latar krem. Dibuat pil hijau tua + bingkai emas
    (senada dengan bar tanggal), teks putih, sehingga terbaca jelas di latar terang maupun gelap. */
@@ -31339,7 +31347,15 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     }), 20000, 'html2canvas');
   }
 
+  /* FIX nama tim terpotong ("ULP DA...") di hasil foto iPhone: saat difoto, pil nama tim dibiarkan
+     melebar mengikuti teks (tanpa overflow:hidden / ellipsis), jadi nama selalu tampil penuh. */
   function renderBlob(poster, cfg, noCapture){
+    poster.classList.add('mf-capturing-names');
+    void poster.offsetWidth; /* paksa layout ulang sebelum difoto */
+    var undo = function(){ poster.classList.remove('mf-capturing-names'); };
+    return renderBlobInner(poster, cfg, noCapture).then(function(b){ undo(); return b; }, function(e){ undo(); throw e; });
+  }
+  function renderBlobInner(poster, cfg, noCapture){
     var first = (canTabCapture() && !noCapture) ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
     return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
       console.warn('[Poster] render utama gagal, pakai cadangan:', err);
