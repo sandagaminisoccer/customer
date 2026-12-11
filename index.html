@@ -7804,7 +7804,9 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             const title = 'Team Loyalty Reward Sandaga Minisoccer';
             /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
             if(window.__posterSheet && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
-                window.__posterSheet(poster, fname, title, { overlay: document.getElementById('loy-zoom'), fallback: () => renderLoyaltyPosterBlob(poster) });
+                const __rdy = window.__posterReadyBlob && window.__posterReadyBlob(poster);
+                if(__rdy && window.__posterDeliver) { window.__posterDeliver(__rdy, fname, title); return; }
+                window.__posterSheet(poster, fname, title, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob, fallback: () => renderLoyaltyPosterBlob(poster) });
                 return;
             }
             /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
@@ -7814,7 +7816,7 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             if(btn) btn.disabled = true;
             try {
                 const blob = await (window.__posterShot
-                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
+                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
                     : renderLoyaltyPosterBlob(poster));
                 if(window.__posterDeliver) { await window.__posterDeliver(blob, fname, title); return; }
                 const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -7830,14 +7832,17 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             if(!poster) return;
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'p9-dl';
-            b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
-            b.innerHTML = LOY_DL_ICON;
+            const __iosBtn = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            b.setAttribute('aria-label', __iosBtn ? 'Bagikan poster' : 'Simpan poster'); b.title = __iosBtn ? 'Bagikan poster' : 'Simpan poster';
+            b.innerHTML = __iosBtn
+                ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>'
+                : LOY_DL_ICON;
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
             /* iPhone: foto poster disiapkan di latar belakang supaya tombol langsung bisa membagikan */
             [1000, 2800].forEach(ms => setTimeout(() => {
                 if(!poster.isConnected || !window.__posterPrefetch) return;
-                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') });
+                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom'), canvasBlob: renderLoyaltyPosterBlob });
             }, ms));
         }
         function closeLoyaltyPoster() {
@@ -31342,7 +31347,162 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     }), 20000, 'html2canvas');
   }
 
+
+  /* ---------- GAMBAR POSTER SPARING / FOUNDED LANGSUNG DI CANVAS (cara yang sama dengan poster Jadwal di admin) ----------
+     Di iPhone, memfoto elemen HTML lewat SVG sering gagal/kosong. Karena itu latar, logo, nama tim, tanggal & jam
+     digambar ulang di canvas mengikuti posisi elemen yang tampil di layar. */
+  function mfVisible(el){
+    if(!el || !el.getClientRects().length) return false;
+    var cs = getComputedStyle(el);
+    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) !== 0;
+  }
+  function mfLoadImg(src){
+    return new Promise(function(res){
+      if(!src) return res(null);
+      var done = false, im = new Image();
+      function fin(v){ if(!done){ done = true; res(v); } }
+      im.onload = function(){ (im.decode ? im.decode() : Promise.resolve()).catch(function(){}).then(function(){ fin(im); }); };
+      im.onerror = function(){ fin(null); };
+      setTimeout(function(){ fin(null); }, 8000);
+      im.src = src;
+    });
+  }
+  function drawMatchBlob(poster){
+    var pr = poster.getBoundingClientRect();
+    if(!pr.width || !pr.height) return Promise.reject(new Error('poster tidak terlihat'));
+    var W = 1080, S = W / pr.width, H = Math.round(pr.height * S);
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    var hasLS = 'letterSpacing' in ctx;
+    function rel(r){ return { x: (r.left - pr.left) * S, y: (r.top - pr.top) * S, w: r.width * S, h: r.height * S }; }
+    /* skala elemen (termasuk scale poster & scale atur posisi) terhadap kanvas */
+    function kOf(el){ var w = el.offsetWidth, r = el.getBoundingClientRect(); return ((w && r.width) ? r.width / w : pr.width / (poster.offsetWidth || pr.width)) * S; }
+    function noShadow(){ ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
+    function baseY(cy, fs, font){ ctx.font = font; var m = ctx.measureText('Hg'); var a = m.fontBoundingBoxAscent || fs * .8, d = m.fontBoundingBoxDescent || fs * .2; return cy + (a - d) / 2; }
+    function setLS(cs, k){ if(!hasLS) return; var v = parseFloat(cs.letterSpacing); ctx.letterSpacing = isFinite(v) ? (v * k) + 'px' : '0px'; }
+    function rr(x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    function fontOf(cs, fs){ return (cs.fontStyle === 'italic' ? 'italic ' : '') + cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily; }
+    function textRect(el){ var rg = document.createRange(); rg.selectNodeContents(el); var r = rg.getBoundingClientRect(); return r.width ? r : el.getBoundingClientRect(); }
+    function shown(t, cs){ t = String(t || '').replace(/\s+/g, ' ').trim(); return cs.textTransform === 'uppercase' ? t.toUpperCase() : t; }
+
+    /* elemen teks yang akan digambar */
+    var names = ['mf-name-a', 'mf-name-b'].map(function(id){ return document.getElementById(id); }).filter(mfVisible);
+    var infos = ['mf-day', 'mf-date', 'mf-time'].map(function(id){ return document.getElementById(id); }).filter(mfVisible);
+    var contactBox = document.getElementById('mf-team-contact'), contacts = [];
+    if(contactBox && mfVisible(contactBox)){
+      var lb = contactBox.querySelector('.mf-team-contact-label'), nb = document.getElementById('mf-team-phone');
+      if(lb && mfVisible(lb)) contacts.push(lb);
+      if(nb && mfVisible(nb)) contacts.push(nb);
+    }
+    var allText = names.concat(infos, contacts);
+    var fontJobs = allText.map(function(el){ var cs = getComputedStyle(el); return document.fonts && document.fonts.load ? document.fonts.load(fontOf(cs, 32), el.textContent).catch(function(){}) : null; });
+
+    var bi = getComputedStyle(poster).backgroundImage || '', bm = bi.match(/url\((["']?)([\s\S]+?)\1\)/);
+    var logoImgs = [];
+    ['mf-logo-a', 'mf-logo-b'].forEach(function(id){
+      var box = document.getElementById(id);
+      if(box) Array.prototype.forEach.call(box.querySelectorAll('img'), function(im){ if(mfVisible(im)) logoImgs.push(im); });
+    });
+    var imgJobs = logoImgs.map(function(im){ return (im.complete && im.naturalWidth) ? (im.decode ? im.decode().catch(function(){}) : null) : new Promise(function(r){ im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); setTimeout(r, 4000); }); });
+
+    return Promise.all([mfLoadImg(bm ? bm[2] : ''), (document.fonts && document.fonts.ready) || null].concat(fontJobs, imgJobs)).then(function(a){
+      var bg = a[0];
+      /* latar (cover, tengah) */
+      if(bg && bg.naturalWidth){
+        var k0 = Math.max(W / bg.naturalWidth, H / bg.naturalHeight), dw = bg.naturalWidth * k0, dh = bg.naturalHeight * k0;
+        ctx.fillStyle = '#0a0a0a'; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(bg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } else {
+        var g0 = ctx.createLinearGradient(0, 0, W * .6, H); g0.addColorStop(0, '#065f46'); g0.addColorStop(.5, '#0a2850'); g0.addColorStop(1, '#04122a');
+        ctx.fillStyle = g0; ctx.fillRect(0, 0, W, H);
+      }
+
+      /* logo tim */
+      ['mf-logo-a', 'mf-logo-b'].forEach(function(id){
+        var box = document.getElementById(id); if(!box) return;
+        Array.prototype.forEach.call(box.querySelectorAll('img'), function(im){
+          if(!mfVisible(im) || !im.naturalWidth || im.naturalWidth <= 1) return;
+          var cs = getComputedStyle(im), b = rel(im.getBoundingClientRect());
+          var k = Math.min(b.w / im.naturalWidth, b.h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+          var kk = kOf(im);
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, parseFloat(cs.opacity) || 1));
+          if(cs.filter && cs.filter.indexOf('drop-shadow') > -1){ ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * kk; ctx.shadowOffsetY = 6 * kk; }
+          ctx.drawImage(im, b.x + (b.w - dw) / 2, b.y + (b.h - dh) / 2, dw, dh);
+          ctx.restore();
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('.mf-fallback, .mf-question'), function(el){
+          if(!mfVisible(el)) return;
+          var q = el.classList.contains('mf-question'), cs = getComputedStyle(el), b = rel(el.getBoundingClientRect()), kk = kOf(el);
+          var r = Math.min(b.w, b.h) / 2, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          var g = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
+          if(q){ g.addColorStop(0, '#facc15'); g.addColorStop(1, '#ea580c'); } else { g.addColorStop(0, '#1d4ed8'); g.addColorStop(1, '#4338ca'); }
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 10 * kk; ctx.shadowOffsetY = 6 * kk;
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+          noShadow();
+          if(q){ var bw = 4 * kk; ctx.lineWidth = bw; ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.beginPath(); ctx.arc(cx, cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke(); }
+          var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs);
+          ctx.fillStyle = q ? '#5c1a04' : '#fff'; ctx.textAlign = 'center'; ctx.font = font;
+          ctx.fillText(String(el.textContent || '').trim(), cx, baseY(cy, fs, font));
+          ctx.restore();
+        });
+      });
+
+      /* nama tim: pil hijau + bingkai emas + teks */
+      names.forEach(function(el){
+        var cs = getComputedStyle(el), b = rel(el.getBoundingClientRect()), kk = kOf(el);
+        if((cs.backgroundImage || '').indexOf('gradient') > -1){
+          ctx.save();
+          ctx.shadowColor = 'rgba(10,74,68,.35)'; ctx.shadowBlur = 8 * kk; ctx.shadowOffsetY = 3 * kk;
+          var g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); g.addColorStop(0, '#127a6b'); g.addColorStop(1, '#0a4a44');
+          rr(b.x, b.y, b.w, b.h, b.h / 2); ctx.fillStyle = g; ctx.fill(); noShadow();
+          var bw = 1.5 * kk; ctx.lineWidth = bw; ctx.strokeStyle = '#e6b73a'; rr(b.x + bw / 2, b.y + bw / 2, b.w - bw, b.h - bw, (b.h - bw) / 2); ctx.stroke();
+          ctx.restore();
+        }
+        var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs);
+        var avail = b.w - (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 3) * kk;
+        var t = shown(el.textContent, cs);
+        ctx.save();
+        ctx.font = font; setLS(cs, kk);
+        while(t.length > 1 && ctx.measureText(t).width > avail){ t = t.replace(/….*$/, '').slice(0, -1) + '…'; }
+        ctx.fillStyle = cs.color; ctx.textAlign = 'center';
+        ctx.fillText(t, b.x + b.w / 2, baseY(b.y + b.h / 2, fs, font));
+        ctx.restore();
+      });
+
+      /* hari, tanggal, jam, dan nomor kontak (rata kiri) */
+      infos.concat(contacts).forEach(function(el){
+        var cs = getComputedStyle(el), r = textRect(el), b = rel(r), kk = kOf(el);
+        var t = shown(el.textContent, cs); if(!t) return;
+        var fs = parseFloat(cs.fontSize) * kk, font = fontOf(cs, fs), y = baseY(b.y + b.h / 2, fs, font);
+        ctx.save();
+        ctx.font = font; setLS(cs, kk); ctx.textAlign = 'left';
+        if(el.id === 'mf-team-phone'){ ctx.fillStyle = 'rgba(255,244,214,.75)'; ctx.fillText(t, b.x, y + kk); }
+        ctx.fillStyle = cs.color; ctx.fillText(t, b.x, y);
+        ctx.restore();
+      });
+
+      return new Promise(function(res, rej){ cv.toBlob(function(bl){ bl ? res(bl) : rej(new Error('toBlob gagal')); }, 'image/jpeg', .92); });
+    });
+  }
+  /* iPhone: pakai gambar canvas lebih dulu. Poster Sparing/Founded memakai drawMatchBlob; poster lain (Reward) lewat cfg.canvasBlob */
+  function iosCanvasBlob(poster, cfg){
+    if(cfg && typeof cfg.canvasBlob === 'function') return Promise.resolve().then(function(){ return cfg.canvasBlob(poster); });
+    if(poster && poster.id === 'mf-poster') return drawMatchBlob(poster);
+    return null;
+  }
   function renderBlob(poster, cfg, noCapture){
+    if(IS_IOS_P){
+      var pc = iosCanvasBlob(poster, cfg);
+      if(pc) return withTimeout(pc, 25000, 'gambar canvas').catch(function(e){
+        console.warn('[Poster] canvas gagal, pakai render lama:', e);
+        return renderBlobWeb(poster, cfg, noCapture);
+      });
+    }
+    return renderBlobWeb(poster, cfg, noCapture);
+  }
+  function renderBlobWeb(poster, cfg, noCapture){
     var first = (canTabCapture() && !noCapture) ? captureTab(poster, cfg && cfg.overlay).catch(function(e){ console.warn('[Poster] ambil langsung dari layar gagal:', e); return null; }) : Promise.resolve(null);
     return first.then(function(c){ return c || renderNative(poster); }).catch(function(err){
       console.warn('[Poster] render utama gagal, pakai cadangan:', err);
@@ -31519,7 +31679,11 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   function save(poster, btn){
     var fname = fileName(poster);
     /* iPhone: buka lembar Download/Bagikan (gaya poster Booking Schedule di admin) */
-    if(IS_IOS_P && window.__posterSheet){ window.__posterSheet(poster, fname, 'Sandaga Minisoccer', {}); return; }
+    if(IS_IOS_P && window.__posterSheet){
+      var rdy = window.__posterReadyBlob(poster);
+      if(rdy){ window.__posterDeliver(rdy, fname, 'Sandaga Minisoccer'); return; } /* foto sudah siap: langsung menu Bagikan */
+      window.__posterSheet(poster, fname, 'Sandaga Minisoccer', {}); return;
+    }
     /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
     var ready = window.__posterReadyBlob(poster);
     if(ready){ window.__posterDeliver(ready, fname, 'Sandaga Minisoccer'); return; }
@@ -31544,6 +31708,12 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       ev.stopPropagation();
       posBtn.classList.toggle('on', overlay.classList.toggle('mf-pos-open'));
     });
+    if(IS_IOS_P){
+      /* iPhone: tombol Simpan diganti Bagikan */
+      saveBtn.setAttribute('aria-label', 'Bagikan poster');
+      saveBtn.querySelector('span').textContent = 'Bagikan';
+      saveBtn.querySelector('i').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M7 11H6a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg>';
+    }
     saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
