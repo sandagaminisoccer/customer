@@ -6822,7 +6822,11 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
                             c.width = w; c.height = h;
                             c.getContext('2d').drawImage(img, 0, 0, w, h);
                             let out = c.toDataURL('image/webp', quality);
-                            if(!/^data:image\/webp/i.test(out)) out = c.toDataURL('image/png');
+                            /* iPhone/Safari tidak bisa membuat WebP: pakai JPEG (jauh lebih ringan dari PNG) */
+                            if(!/^data:image\/webp/i.test(out)) out = c.toDataURL('image/jpeg', quality);
+                            c.width = c.height = 0;
+                            /* hasil kompresi yang kosong/rusak (mis. memori Safari habis) dibuang: pakai gambar asli */
+                            if(!/^data:image\/(webp|jpeg|png);base64,/i.test(out) || out.length < 2000) return resolve(src);
                             resolve(out.length < src.length ? out : src);
                         } catch(e) { resolve(src); }
                     };
@@ -6868,10 +6872,16 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             let styleEl = null;
             const isImg = (v) => typeof v === 'string' && /^data:image\/(png|jpe?g|webp);base64,/i.test(v);
             const posterMemo = new Map();
+            /* dikompres satu per satu (bukan serentak) supaya memori iPhone tidak habis */
+            let posterQ = Promise.resolve();
             const posterSmall = (v) => {
                 if (!isImg(v)) return Promise.resolve('');
                 const k = v.length + ':' + v.slice(-48);
-                if (!posterMemo.has(k)) posterMemo.set(k, compressDataUrlImage(v, 1600, 0.82, 150000));
+                if (!posterMemo.has(k)) {
+                    const pr = posterQ.then(() => compressDataUrlImage(v, 1600, 0.82, 150000));
+                    posterQ = pr.catch(() => {});
+                    posterMemo.set(k, pr);
+                }
                 return posterMemo.get(k);
             };
             const startPosterBg = () => onValue(ref(db, 'settings/posterBackground'), async (snap) => {
