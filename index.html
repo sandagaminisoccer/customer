@@ -7798,12 +7798,15 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
             return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob gagal')), 'image/jpeg', .92));
         }
         async function saveLoyaltyPoster(poster, nama) {
+            const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
+            const fname = 'reward-' + slug + '.jpg';
+            const title = 'Team Loyalty Reward Sandaga Minisoccer';
+            /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
+            const ready = window.__posterReadyBlob && window.__posterReadyBlob(poster);
+            if(ready && window.__posterDeliver) { window.__posterDeliver(ready, fname, title); return; }
             const btn = poster.querySelector('.p9-dl');
             if(btn) btn.disabled = true;
             try {
-                const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
-                const fname = 'reward-' + slug + '.jpg';
-                const title = 'Team Loyalty Reward Sandaga Minisoccer';
                 const blob = await (window.__posterShot
                     ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
                     : renderLoyaltyPosterBlob(poster));
@@ -7819,14 +7822,17 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
         function addLoyaltyDlBtn(inner, info) {
             const poster = inner.querySelector('.loy-p916');
             if(!poster) return;
-            /* iPhone/iPad: tombol Simpan poster disembunyikan */
-            if(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'p9-dl';
             b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
             b.innerHTML = LOY_DL_ICON;
             b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
             poster.appendChild(b);
+            /* iPhone: foto poster disiapkan di latar belakang supaya tombol langsung bisa membagikan */
+            [1000, 2800].forEach(ms => setTimeout(() => {
+                if(!poster.isConnected || !window.__posterPrefetch) return;
+                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') });
+            }, ms));
         }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
@@ -31289,7 +31295,14 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     var sig = posterSig(poster);
     if(poster.__shot && poster.__shot.sig === sig) return;
     var pr = renderBlob(poster, cfg, true); pr.catch(function(){});
-    poster.__shot = { sig: sig, promise: pr };
+    var rec = { sig: sig, promise: pr, blob: null };
+    poster.__shot = rec;
+    pr.then(function(b){ rec.blob = b; }, function(){ if(poster.__shot === rec) poster.__shot = null; });
+  };
+  /* hasil foto yang sudah jadi (null bila belum siap / poster sudah berubah) */
+  window.__posterReadyBlob = function(poster){
+    var c = poster && poster.__shot;
+    return (c && c.blob && c.sig === posterSig(poster)) ? c.blob : null;
   };
   window.__posterShot = function(poster, cfg){
     var c = poster.__shot;
@@ -31338,8 +31351,11 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
     return 'match-' + a + (b ? '-vs-' + b : '') + '.jpg';
   }
   function save(poster, btn){
-    btn.disabled = true;
     var fname = fileName(poster);
+    /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
+    var ready = window.__posterReadyBlob(poster);
+    if(ready){ window.__posterDeliver(ready, fname, 'Sandaga Minisoccer'); return; }
+    btn.disabled = true;
     window.__posterShot(poster, {}).then(function(blob){
       return window.__posterDeliver(blob, fname, 'Sandaga Minisoccer');
     }).catch(function(err){
@@ -31361,12 +31377,14 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
       posBtn.classList.toggle('on', overlay.classList.toggle('mf-pos-open'));
     });
     saveBtn.addEventListener('click', function(ev){ ev.stopPropagation(); ev.preventDefault(); save(poster, saveBtn); });
-    /* iPhone/iPad: tombol Simpan poster disembunyikan */
-    if(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) saveBtn.remove();
     (document.getElementById('mf-shell') || overlay).appendChild(tools);
     /* siapkan html2canvas begitu poster dibuka agar unduhan langsung jalan; panel posisi mulai tertutup */
     new MutationObserver(function(){
-      if(overlay.classList.contains('mf-open')) preload();
+      if(overlay.classList.contains('mf-open')){
+        preload();
+        /* iPhone: foto poster disiapkan di latar belakang supaya tombol Simpan langsung bisa dipakai */
+        [900, 2600].forEach(function(ms){ setTimeout(function(){ if(overlay.classList.contains('mf-open')) loadH2I().then(function(){ window.__posterPrefetch(poster, {}); }).catch(function(){}); }, ms); });
+      }
       else if(overlay.classList.contains('mf-pos-open')){ overlay.classList.remove('mf-pos-open'); posBtn.classList.remove('on'); }
     }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
   }
