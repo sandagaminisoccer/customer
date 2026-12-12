@@ -6787,14 +6787,27 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
       <div class="loy-top-grid" id="loy-top-grid"><div class="loy-top-empty">Memuat peringkat...</div></div>
     </div>
     <div class="loy-card loy-ref" id="loy-ref-card">
-      <div class="loy-top-title">🤝 Ajak Tim, Sama-sama Untung</div>
-      <div class="loy-top-sub">Program referral tim</div>
-      <ol style="margin:.6rem 0 0;padding-left:1.1rem;font-size:.78rem;line-height:1.5;font-weight:700;color:#334155">
-        <li>Booking seperti biasa (pilihan <b>Cari lawan sparing = Tidak</b>), lalu isi kolom <b>"Ajak tim baru jadi lawan"</b> dengan nama tim yang kamu ajak.</li>
-        <li>Tim yang diajak harus <b>belum pernah main</b> di Sandaga Minisoccer.</li>
-        <li>Setelah selesai main, <b>tim kamu dan tim baru dapat diskon masing masing Rp25.000</b>.</li>
+      <div class="ref-head">
+        <span class="ref-badge" aria-hidden="true">🤝</span>
+        <div class="ref-head-txt">
+          <div class="ref-title">Ajak Tim, Sama-sama Untung</div>
+          <div class="ref-sub">Program referral tim</div>
+        </div>
+      </div>
+      <div class="ref-bonus">
+        <span class="ref-bonus-ic" aria-hidden="true">🎁</span>
+        <div><b>Diskon Rp25.000</b><small>untuk tim kamu dan tim baru yang diajak</small></div>
+      </div>
+      <ol class="ref-steps">
+        <li><span class="ref-n">1</span><p>Booking seperti biasa (pilihan <b>Cari lawan sparing = Tidak</b>), lalu isi kolom <b>"Ajak tim baru jadi lawan"</b> dengan nama tim yang kamu ajak.</p></li>
+        <li><span class="ref-n">2</span><p>Tim yang diajak harus <b>belum pernah main</b> di Sandaga Minisoccer.</p></li>
+        <li><span class="ref-n">3</span><p>Setelah selesai main, <b>tim kamu dan tim baru dapat diskon masing masing Rp25.000</b>.</p></li>
       </ol>
-      <div style="margin-top:.5rem;font-size:.68rem;font-weight:800;color:#64748b">Maksimal 3 referral berhasil per tim per bulan · booking minimal 1 jam · booking batal tidak dihitung.</div>
+      <div class="ref-rules">
+        <span>Maksimal 3 referral berhasil per tim per bulan</span>
+        <span>Booking minimal 1 jam</span>
+        <span>Booking batal tidak dihitung</span>
+      </div>
     </div>
   </div>
 </div>
@@ -32028,3 +32041,29 @@ html body #adm-jaga-card .adm-svc-txt span{font-size:.72rem!important;white-spac
 }
 </style>
 
+<style id="loyalty-referral-card-v1">
+/* KARTU "AJAK TIM" (Reward) — rapi: kepala + badge, kotak diskon, langkah bernomor, chip aturan */
+html body #page-customer-loyalty #loy-ref-card{background:linear-gradient(180deg,#fffdf6 0%,#fff5da 100%)!important;border:1px solid #fbe3a6!important;border-top:4px solid #f59e0b!important;border-radius:20px!important;padding:14px 14px 14px!important;box-shadow:0 8px 22px rgba(2,6,23,.12)!important;text-align:left!important;box-sizing:border-box!important}
+html body #page-customer-loyalty #loy-ref-card .ref-head{display:flex;align-items:center;gap:11px}
+html body #page-customer-loyalty #loy-ref-card .ref-badge{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;background:linear-gradient(135deg,#fde68a,#f59e0b);box-shadow:0 4px 10px rgba(180,83,9,.28)}
+html body #page-customer-loyalty #loy-ref-card .ref-head-txt{min-width:0}
+html body #page-customer-loyalty #loy-ref-card .ref-title{font-size:.98rem;line-height:1.2;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:#124c55}
+html body #page-customer-loyalty #loy-ref-card .ref-sub{margin-top:3px;font-size:.68rem;font-weight:700;color:#7a8a8d}
+html body #page-customer-loyalty #loy-ref-card .ref-bonus{display:flex;align-items:center;gap:10px;margin:13px 0 4px;padding:10px 12px;border-radius:14px;color:#fff;background:linear-gradient(135deg,#0f6d6f 0%,#1a9aa0 100%);box-shadow:0 6px 14px rgba(15,109,111,.25)}
+html body #page-customer-loyalty #loy-ref-card .ref-bonus-ic{font-size:1.35rem;line-height:1}
+html body #page-customer-loyalty #loy-ref-card .ref-bonus b{display:block;font-size:.95rem;font-weight:900;letter-spacing:.01em;color:#fff}
+html body #page-customer-loyalty #loy-ref-card .ref-bonus small{display:block;margin-top:1px;font-size:.66rem;font-weight:700;color:rgba(255,255,255,.88)}
+html body #page-customer-loyalty #loy-ref-card .ref-steps{list-style:none;margin:12px 0 0;padding:0}
+html body #page-customer-loyalty #loy-ref-card .ref-steps li{position:relative;display:flex;align-items:flex-start;gap:10px;margin:0 0 11px;padding:0}
+html body #page-customer-loyalty #loy-ref-card .ref-steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:28px;bottom:-9px;width:2px;border-radius:2px;background:#f0d9a1}
+html body #page-customer-loyalty #loy-ref-card .ref-n{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.76rem;font-weight:900;color:#fff;background:#124c55;box-shadow:0 0 0 3px #fff5da;position:relative;z-index:1}
+html body #page-customer-loyalty #loy-ref-card .ref-steps p{margin:0;padding-top:3px;font-size:.76rem;line-height:1.5;font-weight:600;color:#475569}
+html body #page-customer-loyalty #loy-ref-card .ref-steps p b{font-weight:800;color:#13224f}
+html body #page-customer-loyalty #loy-ref-card .ref-rules{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;padding-top:11px;border-top:1px dashed #e6cd8e}
+html body #page-customer-loyalty #loy-ref-card .ref-rules span{font-size:.62rem;line-height:1.25;font-weight:800;color:#8a5a0c;background:rgba(245,158,11,.15);padding:5px 10px;border-radius:999px}
+/* HP: ujung scroll berhenti pas di atas menu bawah (sebelumnya ada ruang kosong dobel ±210px) */
+@media(max-width:640px){
+  html body:has(#page-customer-loyalty:not(.hidden)) main{padding-bottom:0!important}
+  html body:not(#_a):not(#_b):not(#_c):not(#_d) #page-customer-loyalty{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+}
+</style>
