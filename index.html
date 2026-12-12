@@ -6349,6 +6349,9 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 </style>
 <style id="perf-startup-loader-solid">
 </style>
+<style id="referral-css">
+html body #page-customer-booking#page-customer-booking#page-customer-booking#page-customer-booking #cust-referral-wrap[style*="none"]{display:none !important}
+</style>
 </head>
 <!-- LOADING AWAL APLIKASI -->
 <div id="sandaga-startup-loader" aria-label="Memuat Sandaga Minisoccer" role="status" aria-live="polite">
@@ -6553,6 +6556,12 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
 <div class="booking-glass-card booking-field-stack">
 <label for="cust-nama" class="booking-stack-label">⚽ Nama tim / pemesan</label>
 <input class="booking-flat-control" id="cust-nama" placeholder="cth. Tim Garuda FC" required="" type="text"/>
+</div>
+<!-- Referral Ajak Tim: tim baru yang diajak jadi lawan sparing -->
+<div class="booking-glass-card booking-field-stack" id="cust-referral-wrap">
+<label for="cust-referral" class="booking-stack-label">🤝 Ajak tim baru jadi lawan (opsional)</label>
+<input autocomplete="off" class="booking-flat-control" id="cust-referral" maxlength="60" placeholder="Nama tim yang kamu ajak" type="text"/>
+<small style="display:block;margin-top:.35rem;font-size:.62rem;line-height:1.35;font-weight:700;color:#64748b">Tim yang diajak harus belum pernah main di Sandaga Minisoccer. Setelah selesai main, tim kamu dan tim baru dapat diskon masing masing Rp25.000.</small>
 </div>
 <!-- Voucher Team Loyalty Reward -->
 <div class="booking-glass-card booking-field-stack" id="cust-voucher-wrap" style="display:none">
@@ -6776,6 +6785,16 @@ body:has(#page-customer-schedule:not(.hidden)) > header{
       <div class="loy-top-title">🏆 10 Tim Teratas</div>
       <div class="loy-top-sub">Poin 30 hari terakhir · ketuk kartu untuk melihat poster</div>
       <div class="loy-top-grid" id="loy-top-grid"><div class="loy-top-empty">Memuat peringkat...</div></div>
+    </div>
+    <div class="loy-card loy-ref" id="loy-ref-card">
+      <div class="loy-top-title">🤝 Ajak Tim, Sama-sama Untung</div>
+      <div class="loy-top-sub">Program referral tim</div>
+      <ol style="margin:.6rem 0 0;padding-left:1.1rem;font-size:.78rem;line-height:1.5;font-weight:700;color:#334155">
+        <li>Booking seperti biasa (pilihan <b>Cari lawan sparing = Tidak</b>), lalu isi kolom <b>"Ajak tim baru jadi lawan"</b> dengan nama tim yang kamu ajak.</li>
+        <li>Tim yang diajak harus <b>belum pernah main</b> di Sandaga Minisoccer.</li>
+        <li>Setelah selesai main, <b>tim kamu dan tim baru dapat diskon masing masing Rp25.000</b>.</li>
+      </ol>
+      <div style="margin-top:.5rem;font-size:.68rem;font-weight:800;color:#64748b">Maksimal 3 referral berhasil per tim per bulan · booking minimal 1 jam · booking batal tidak dihitung.</div>
     </div>
   </div>
 </div>
@@ -8903,6 +8922,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         window.escapeHtmlCustomerSparring = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
 
+        // =====================================================================
+        // REFERRAL "AJAK TIM"
+        // - Tim pengajak booking (Cari lawan sparing = Tidak) dan mengisi nama tim baru yang diajak.
+        // - Diskon Rp25.000 untuk tim pengajak & tim baru diberikan admin saat pelunasan.
+        // - Kolom disembunyikan bila customer memilih "Cari lawan sparing = Ya".
+        // =====================================================================
+        (function initReferralUi() {
+            const form = document.getElementById('cust-nama')?.closest('form');
+            const sparEl = document.getElementById('cust-minta-sparring');
+            const refWrap = document.getElementById('cust-referral-wrap');
+            const refInput = document.getElementById('cust-referral');
+            const syncReferralField = () => {
+                if(!refWrap) return;
+                const cariLawan = (sparEl?.value || 'Tidak') === 'Ya';
+                if(cariLawan && refInput) refInput.value = '';
+                refWrap.style.display = cariLawan ? 'none' : '';
+            };
+            if(sparEl) sparEl.addEventListener('change', syncReferralField);
+            if(form) form.addEventListener('reset', () => setTimeout(syncReferralField, 50));
+            syncReferralField();
+        })();
         window.submitCustomerBooking = async (e) => {
             e.preventDefault();
             // Data jadwal yang tampil bisa saja dari cache; pastikan sudah diperbarui
@@ -9023,6 +9063,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     data.voucherLoyaltyKey = voucherInfo.key;
                     data.voucherLoyaltyKet = 'Voucher Team Loyalty Reward';
                 }
+                // ---- Referral Ajak Tim ----
+                const referralName = mintaSparring === 'Ya' ? '' : String(document.getElementById('cust-referral')?.value || '').trim();
+                if(referralName) {
+                    if(loyaltyKey(referralName) === loyaltyKey(namaTim)) {
+                        alert('Nama tim yang diajak tidak boleh sama dengan nama tim kamu.');
+                        return;
+                    }
+                    data.referralTim = referralName;
+                    data.referralTimKey = loyaltyKey(referralName);
+                }
+                const refLine = data.referralTim ? `🤝 Mengajak tim baru: *${data.referralTim}* (jadi lawan sparing)\n` : '';
                 const bookingPushRef = await push(ref(db, 'booking'), data);
                 if(voucherInfo) {
                     try {
@@ -9074,7 +9125,7 @@ Mau konfirmasi booking dari *${namaTim}* ya.
 📅 Hari/tanggal: ${formattedTanggal}
 ⏰ Jam main: ${jamInput}
 💰 DP: Rp${formattedDp}
-${voucherInfo ? `🎟️ Voucher Team Loyalty Reward: Rp${LOYALTY_VOUCHER_VALUE.toLocaleString('id-ID')}\n` : ''}💳 Metode pembayaran: ${metodeVal}
+${voucherInfo ? `🎟️ Voucher Team Loyalty Reward: Rp${LOYALTY_VOUCHER_VALUE.toLocaleString('id-ID')}\n` : ''}${refLine}💳 Metode pembayaran: ${metodeVal}
 📱 No. HP/WA: ${noHp}${sparringText}
 
 Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
