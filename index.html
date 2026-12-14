@@ -6501,6 +6501,12 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
       <h2><span>Booking</span><span>Sandaga Minisoccer 1</span></h2>
     </div>
   </div>
+<button type="button" id="bk-review-strip" onclick="showPage('customer-review')" aria-label="Lihat dan tulis ulasan customer" style="display:flex!important;align-items:center;gap:9px;width:100%;margin:0 0 10px;padding:9px 10px 9px 13px;border:0!important;border-radius:16px;background:linear-gradient(135deg,#1b6f7a,#124c55)!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:inherit;line-height:1.2;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;box-shadow:0 6px 16px rgba(18,76,85,.28)">
+  <span aria-hidden="true" style="color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important;font-size:1.15rem;line-height:1">★</span>
+  <b id="bk-rv-avg" style="font-weight:800;font-size:.82rem!important;color:#fff!important;-webkit-text-fill-color:#fff!important">Ulasan</b>
+  <span id="bk-rv-count" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.74rem!important;color:rgba(255,255,255,.88)!important;-webkit-text-fill-color:rgba(255,255,255,.88)!important">Lihat ulasan customer</span>
+  <span style="flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;padding:6px 11px;border-radius:999px;background:linear-gradient(135deg,#fde68a,#f59e0b);color:#3b2a00!important;-webkit-text-fill-color:#3b2a00!important;font-size:.72rem!important;font-weight:800">✍ Tulis ulasan ›</span>
+</button>
 <form class="customer-booking-clean-form" onsubmit="submitCustomerBooking(event)">
 <input id="cust-tanggal-booking" type="hidden"/>
 
@@ -12142,15 +12148,6 @@ body:has(#page-customer-sparring:not(.hidden)) > .customer-sticky-back[data-back
 </span>
 <span class="customer-bottom-nav-label">Reward</span>
 </button>
-<button aria-label="Ulasan" class="customer-bottom-nav-item" data-page="customer-review" onclick="showPage('customer-review')" type="button">
-<span aria-hidden="true" class="customer-bottom-nav-icon">
-<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
-<path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v3.5l4.5-3.5H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"></path>
-<path d="M12 7.6l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6L8.2 10.4l2.6-.4L12 7.6Z"></path>
-</svg>
-</span>
-<span class="customer-bottom-nav-label">Ulasan</span>
-</button>
 </nav>
 <style id="customer-bottom-nav-liquid-glass-v2">
 
@@ -12374,7 +12371,7 @@ body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hi
         if (!nav) return;
 
         nav.querySelectorAll('.customer-bottom-nav-item').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.page === id);
+            btn.classList.toggle('active', btn.dataset.page === (id === 'customer-review' ? 'customer-booking' : id));
         });
 
         // Home tidak punya tombol aktif karena keempat item langsung menuju submenu.
@@ -30093,7 +30090,7 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h
   width:auto!important;max-width:620px!important;margin:0 auto!important;transform:none!important;
   min-height:0!important;height:auto!important;box-sizing:border-box!important;
   padding:12px 2px 12px!important;
-  display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:0!important;align-items:end!important;
+  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;align-items:end!important;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important;
   filter:drop-shadow(0 8px 16px rgba(18,76,85,.20));
@@ -31835,13 +31832,22 @@ import { getDatabase, ref, push, remove, onValue, query, limitToLast } from "htt
       return '<article class="rv-item"><div class="rv-top"><div class="rv-ava'+(anon?" anon":"")+'">'+esc(anon?"?":nama.charAt(0).toUpperCase())+'</div><div class="rv-who"><b>'+esc(nama)+'</b><span>'+esc(fmtDate(x.ts))+'</span></div>'+stars(Math.round(Number(x.bintang)))+'</div>'
         +(x.teks?'<p class="rv-text">'+esc(x.teks)+'</p>':"")
         +reps.map(replyHtml).join("")
-        +(my.indexOf(x.id)>=0?'<button type="button" class="rv-del" data-del="'+esc(x.id)+'">Hapus ulasan saya</button>':"")
         +'</article>';
     }).join("");
     if(more) more.hidden=f.length<=shown;
   }
 
-  function render(){var list=allList();renderSummary(list);renderList(list)}
+  function renderStrip(list){ try{ renderStripInner(list); }catch(e){ console.warn("strip ulasan",e); } }
+  function renderStripInner(list){
+    var avgEl=$("bk-rv-avg"), cEl=$("bk-rv-count"); if(!avgEl||!cEl) return;
+    if(state==="ok"&&list.length){
+      var sum=0;list.forEach(function(x){sum+=Math.min(5,Math.max(1,Math.round(Number(x.bintang)||0)))});
+      avgEl.textContent=(sum/list.length).toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1});
+      cEl.textContent=list.length+" ulasan";
+    }else if(state==="ok"){avgEl.textContent="Ulasan";cEl.textContent="Jadi yang pertama";}
+    else{avgEl.textContent="Ulasan";cEl.textContent="Lihat ulasan customer";}
+  }
+  function render(){var list=allList();renderSummary(list);renderList(list);renderStrip(list)}
 
   function start(){
     if(started) return; started=true; state="loading"; render();
@@ -31898,17 +31904,18 @@ import { getDatabase, ref, push, remove, onValue, query, limitToLast } from "htt
     }
     if(t.closest("#rv-more")){shown+=STEP;render();return}
     if(t.closest("#rv-send")){submit();return}
-    var d=t.closest("[data-del]"); if(d){
-      var id=d.getAttribute("data-del");
-      if(!window.confirm("Hapus ulasanmu? Balasan dari admin/manajer pada ulasan ini juga ikut terhapus.")) return;
-      remove(ref(db,PATH+"/"+id)).then(function(){saveMine(mine().filter(function(x){return x!==id}))}).catch(function(){setMsg("Gagal menghapus ulasan. Coba lagi.",false)});
-    }
   });
   $("rv-text").addEventListener("input",function(){$("rv-cnt").textContent=String(this.value.length)});
   try{var sv=localStorage.getItem(LS_NAME);if(sv)$("rv-name").value=sv}catch(e){}
 
   function onShow(){ if(!page.classList.contains("hidden")) start(); }
   new MutationObserver(onShow).observe(page,{attributes:true,attributeFilter:["class"]});
+  var bkPage=document.getElementById("page-customer-booking");
+  if(bkPage){
+    var onBk=function(){ try{ if(!bkPage.classList.contains("hidden")) start(); }catch(e){ console.warn("ulasan start",e); } };
+    new MutationObserver(onBk).observe(bkPage,{attributes:true,attributeFilter:["class"]});
+    onBk();
+  }
   onShow();
 })();
 </script>
