@@ -6812,6 +6812,52 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
   </div>
 </div>
 <div id="loy-zoom" aria-hidden="true"><button type="button" id="loy-zoom-close" aria-label="Tutup">×</button><div class="loy-zoom-scroll"><div class="loy-zoom-inner" id="loy-zoom-inner"></div></div></div>
+
+<div class="hidden customer-content-page review-page-transparent" id="page-customer-review">
+  <div class="customer-booking-page-head">
+    <div class="customer-booking-head-logo" aria-hidden="true">
+      <img data-io="1" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw== 1x" src="logo.png" alt="">
+    </div>
+    <div class="customer-booking-head-copy">
+      <h2><span>Ulasan Customer</span><span>Sandaga Minisoccer 1</span></h2>
+    </div>
+  </div>
+  <div class="rv-wrap">
+    <div class="rv-card" id="rv-summary"><div class="rv-hint">Memuat ulasan...</div></div>
+
+    <div class="rv-card rv-form" id="rv-form">
+      <div class="rv-title">Tulis ulasanmu</div>
+            <div class="rv-pickrow" id="rv-pick" role="group" aria-label="Pilih bintang">
+        <button type="button" class="rv-pick" data-v="1" aria-label="1 bintang" aria-pressed="false">★</button>
+        <button type="button" class="rv-pick" data-v="2" aria-label="2 bintang" aria-pressed="false">★</button>
+        <button type="button" class="rv-pick" data-v="3" aria-label="3 bintang" aria-pressed="false">★</button>
+        <button type="button" class="rv-pick" data-v="4" aria-label="4 bintang" aria-pressed="false">★</button>
+        <button type="button" class="rv-pick" data-v="5" aria-label="5 bintang" aria-pressed="false">★</button>
+      </div>
+      <div class="rv-picklbl" id="rv-picklbl">Ketuk bintang untuk menilai</div>
+      <label class="rv-lbl" for="rv-text">Komentar</label>
+      <textarea id="rv-text" class="rv-in rv-ta" rows="4" maxlength="500" placeholder="Ceritakan pengalamanmu..."></textarea>
+      <div class="rv-count"><span id="rv-cnt">0</span>/500</div>
+      <label class="rv-lbl" for="rv-name">Nama / nama tim</label>
+      <input id="rv-name" class="rv-in" type="text" maxlength="40" placeholder="Nama / nama tim (kosongkan = Anonim)" autocomplete="off">
+      <div class="rv-msg" id="rv-msg" role="status" hidden></div>
+      <button type="button" class="rv-send" id="rv-send">Kirim Ulasan</button>
+    </div>
+
+    <div class="rv-card">
+      <div class="rv-chips rv-filter" id="rv-filter" role="group" aria-label="Filter ulasan">
+        <button type="button" class="rv-chip" data-f="all" aria-pressed="true">Semua</button>
+        <button type="button" class="rv-chip" data-f="5" aria-pressed="false">5 ★</button>
+        <button type="button" class="rv-chip" data-f="4" aria-pressed="false">4 ★</button>
+        <button type="button" class="rv-chip" data-f="3" aria-pressed="false">3 ★</button>
+        <button type="button" class="rv-chip" data-f="2" aria-pressed="false">2 ★</button>
+        <button type="button" class="rv-chip" data-f="1" aria-pressed="false">1 ★</button>
+      </div>
+      <div id="rv-list"></div>
+      <button type="button" class="rv-more" id="rv-more" hidden>Tampilkan lebih banyak</button>
+    </div>
+  </div>
+</div>
 </main>
 <!-- Script Firebase & Logika Aplikasi -->
 <script type="module">
@@ -7107,7 +7153,8 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
             'customer-sparring',
             'customer-member',
             'customer-promo',
-        'customer-loyalty'
+        'customer-loyalty',
+        'customer-review'
         ]);
 
         let customerHistoryReady = false;
@@ -12095,6 +12142,15 @@ body:has(#page-customer-sparring:not(.hidden)) > .customer-sticky-back[data-back
 </span>
 <span class="customer-bottom-nav-label">Reward</span>
 </button>
+<button aria-label="Ulasan" class="customer-bottom-nav-item" data-page="customer-review" onclick="showPage('customer-review')" type="button">
+<span aria-hidden="true" class="customer-bottom-nav-icon">
+<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" viewbox="0 0 24 24">
+<path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h3v3.5l4.5-3.5H20a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1Z"></path>
+<path d="M12 7.6l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6L8.2 10.4l2.6-.4L12 7.6Z"></path>
+</svg>
+</span>
+<span class="customer-bottom-nav-label">Ulasan</span>
+</button>
 </nav>
 <style id="customer-bottom-nav-liquid-glass-v2">
 
@@ -12222,7 +12278,7 @@ body:has(#page-customer-sparring:not(.hidden)) main {
 }
 
 
-body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hidden))):not(:has(#page-customer-price:not(.hidden))):not(:has(#page-customer-booking:not(.hidden))):not(:has(#page-customer-sparring:not(.hidden))):not(:has(#page-customer-member:not(.hidden))):not(:has(#page-customer-promo:not(.hidden))):not(:has(#page-customer-loyalty:not(.hidden))) #customer-bottom-nav {
+body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hidden))):not(:has(#page-customer-price:not(.hidden))):not(:has(#page-customer-booking:not(.hidden))):not(:has(#page-customer-sparring:not(.hidden))):not(:has(#page-customer-member:not(.hidden))):not(:has(#page-customer-promo:not(.hidden))):not(:has(#page-customer-loyalty:not(.hidden))):not(:has(#page-customer-review:not(.hidden))) #customer-bottom-nav {
     visibility: hidden !important;
     opacity: 0 !important;
     pointer-events: none !important;
@@ -12309,7 +12365,8 @@ body:not(:has(#page-home:not(.hidden))):not(:has(#page-customer-schedule:not(.hi
         'customer-sparring',
         'customer-member',
         'customer-promo',
-        'customer-loyalty'
+        'customer-loyalty',
+        'customer-review'
     ]);
 
     window.updateCustomerBottomNav = function(id) {
@@ -28917,7 +28974,7 @@ html body #page-customer-schedule .cs-period-nav:focus-visible{outline:3px solid
 
 <style id="customer-solid-header-v1">
 
-html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
   background:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%) !important;
   background-image:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%) !important;
   -webkit-backdrop-filter:none !important;
@@ -28928,7 +28985,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
   overflow:hidden !important;
   opacity:1 !important;
 }
-html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header)::before{
+html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header)::before{
   background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 55%) !important;
 }
 
@@ -28990,18 +29047,18 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
 <style id="desktop-menu-header-sticky-fix">
 
 @media (min-width:641px){
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review){
     overflow:visible !important;
   }
   html body:not(#_a):not(#_b):not(#_c){ overflow-x:clip !important; overflow-y:visible !important; }
   html body:not(#_a) main{ overflow:visible !important; }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
     position:sticky !important;
     top:16px !important;
     z-index:9990 !important;
     isolation:isolate !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) :is(h1,h2,h3,p,span){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) :is(h1,h2,h3,p,span){
     color:#132a5e !important;
     text-shadow:none !important;
   }
@@ -29063,7 +29120,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     padding-top:0 !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review){
     width:100% !important;
     max-width:none !important;
     margin:0 !important;
@@ -29071,7 +29128,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     box-sizing:border-box !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header){
     position:sticky !important;
     top:16px !important;
     z-index:9990 !important;
@@ -29091,7 +29148,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     right:auto !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-logo,.customer-member-head-logo){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-head-logo,.customer-member-head-logo){
     flex:0 0 76px !important;
     width:76px !important;
     height:76px !important;
@@ -29101,20 +29158,20 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     align-items:center !important;
     justify-content:center !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
     width:100% !important;
     height:100% !important;
     object-fit:contain !important;
     display:block !important;
   }
   
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-head-copy,.customer-member-head-copy){
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-head-copy,.customer-member-head-copy){
     order:0 !important;
     min-width:0 !important;
     flex:1 1 auto !important;
     text-align:left !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2{
     display:block !important;
     width:auto !important;
     margin:0 !important;
@@ -29125,7 +29182,7 @@ html body :is(#page-customer-booking,#page-customer-sparring,#page-customer-memb
     font-weight:950 !important;
     white-space:normal !important;
   }
-  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2 span{
+  html body:not(#_a):not(#_b):not(#_c) :is(#page-customer-booking,#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header) h2 span{
     display:block !important;
     font-size:.88em !important;
   }
@@ -29497,8 +29554,8 @@ onPageChange();
 
 <style id="customer-loyalty-style">
 /* ===== TEAM LOYALTY REWARD ===== */
-#customer-bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}
-@media(max-width:640px){#customer-bottom-nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}#customer-bottom-nav .customer-bottom-nav-label{font-size:7.5px!important;letter-spacing:0!important}}
+#customer-bottom-nav{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+@media(max-width:640px){#customer-bottom-nav{grid-template-columns:repeat(8,minmax(0,1fr))!important}#customer-bottom-nav .customer-bottom-nav-label{font-size:7px!important;letter-spacing:0!important}}
 body:has(#page-customer-loyalty:not(.hidden)) #customer-bottom-nav{visibility:visible!important;opacity:1!important;pointer-events:auto!important;display:grid!important}
 body:has(#page-customer-loyalty:not(.hidden)) main{padding-bottom:110px!important;margin-top:0!important;padding-top:0!important}
 body:has(#page-customer-loyalty:not(.hidden)) > header{display:none!important;visibility:hidden!important;opacity:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important;pointer-events:none!important}
@@ -30036,7 +30093,7 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e):not(#_f):not(#_g):not(#_h
   width:auto!important;max-width:620px!important;margin:0 auto!important;transform:none!important;
   min-height:0!important;height:auto!important;box-sizing:border-box!important;
   padding:12px 2px 12px!important;
-  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;align-items:end!important;
+  display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:0!important;align-items:end!important;
   background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important;
   filter:drop-shadow(0 8px 16px rgba(18,76,85,.20));
@@ -31539,6 +31596,322 @@ html body #promo-viewer .pv-dl svg{width:22px;height:22px;fill:none;stroke:#fff;
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<style id="customer-review-style">
+/* ===== ULASAN CUSTOMER ===== */
+body:has(#page-customer-review:not(.hidden)) #customer-bottom-nav{visibility:visible!important;opacity:1!important;pointer-events:auto!important;display:grid!important}
+body:has(#page-customer-review:not(.hidden)) main{padding-bottom:110px!important;margin-top:0!important;padding-top:0!important}
+body:has(#page-customer-review:not(.hidden)) > header{display:none!important;visibility:hidden!important;opacity:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important;pointer-events:none!important}
+html body #page-customer-review,html body #page-customer-review.customer-content-page{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;margin-top:0!important;overflow:visible!important}
+html body #page-customer-review::before,html body #page-customer-review::after{display:none!important;content:none!important}
+@media(max-width:640px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review{position:relative!important;padding-top:102px!important;padding-left:6px!important;padding-right:6px!important;padding-bottom:112px!important;overflow:visible!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-page-head{position:fixed!important;top:16px!important;left:12px!important;right:12px!important;width:auto!important;max-width:none!important;margin:0!important;box-sizing:border-box!important;z-index:9990!important;isolation:isolate!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:11px!important;min-height:82px!important;padding:10px 13px!important;background:linear-gradient(135deg,#ffffff 0%,#e4f0ff 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid #fff!important;border-radius:22px!important;box-shadow:0 10px 26px rgba(2,6,23,.22)!important;overflow:hidden!important;opacity:1!important;transform:none!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-head-logo{order:1!important;flex:0 0 58px!important;width:58px!important;height:58px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-head-logo img{width:100%!important;height:100%!important;object-fit:contain!important;display:block!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-head-copy{order:2!important;min-width:0!important;flex:1 1 auto!important;text-align:left!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-page-head h2{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;margin:0!important;color:#132a5e!important;font-size:clamp(.78rem,3.4vw,1.02rem)!important;line-height:1.15!important;letter-spacing:.03em!important;font-weight:950!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-page-head h2 span{display:block!important;font-size:1em!important;color:#132a5e!important}
+}
+@media(max-width:380px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review{padding-top:86px!important;padding-left:3px!important;padding-right:3px!important;padding-bottom:104px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-page-head{top:6px!important;left:9px!important;right:9px!important;min-height:76px!important;gap:9px!important;padding:9px 11px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .customer-booking-head-logo{flex-basis:52px!important;width:52px!important;height:52px!important}
+}
+@media(min-width:641px){
+  #page-customer-review .customer-booking-page-head{margin-bottom:14px}
+  #page-customer-review .rv-wrap{max-width:520px;margin:0 auto}
+}
+
+#page-customer-review [hidden]{display:none!important}
+#page-customer-review .rv-wrap{display:flex;flex-direction:column;gap:12px}
+@media(min-width:641px){#page-customer-review .rv-wrap{max-width:560px;margin:0 auto}}
+#page-customer-review .rv-card{background:rgba(255,255,255,.96);border:1px solid #fff;border-radius:18px;padding:14px;box-shadow:0 8px 22px rgba(2,6,23,.14);color:#132a5e}
+#page-customer-review .rv-hint{font-size:.78rem;font-weight:700;color:#64748b;text-align:center;padding:12px 4px;line-height:1.5}
+#page-customer-review .rv-hint.rv-error{color:#b91c1c}
+#page-customer-review .rv-st{letter-spacing:1px;white-space:nowrap}
+#page-customer-review .rv-st span{color:#cbd5e1}
+#page-customer-review .rv-st span.on{color:#f5a623}
+#page-customer-review .rv-sum{display:flex;gap:14px;align-items:center}
+#page-customer-review .rv-big{flex:0 0 auto;min-width:92px;text-align:center}
+#page-customer-review .rv-big b{display:block;font-size:2.5rem;font-weight:950;line-height:1;color:#132a5e}
+#page-customer-review .rv-big .rv-st{display:block;font-size:.95rem;margin:5px 0 3px}
+#page-customer-review .rv-big small{font-size:.66rem;font-weight:800;color:#64748b}
+#page-customer-review .rv-bars{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#page-customer-review .rv-bar{display:flex;align-items:center;gap:6px;font-size:.66rem;font-weight:800;color:#64748b}
+#page-customer-review .rv-bar em{font-style:normal;width:10px;text-align:right}
+#page-customer-review .rv-bar i{flex:1;height:7px;border-radius:99px;background:#e2e8f0;overflow:hidden}
+#page-customer-review .rv-bar i u{display:block;height:100%;background:#f5a623;border-radius:99px}
+#page-customer-review .rv-bar span{width:22px;text-align:right}
+#page-customer-review .rv-title{font-size:.95rem;font-weight:950;color:#132a5e}
+#page-customer-review .rv-sub{font-size:.72rem;font-weight:700;color:#64748b;margin:2px 0 10px;line-height:1.4}
+#page-customer-review .rv-pickrow{display:flex;justify-content:center;gap:4px}
+#page-customer-review .rv-pick{border:0;background:none;padding:0 4px;font-size:2.3rem;line-height:1.1;color:#d5dde8;cursor:pointer;transition:transform .12s,color .12s}
+#page-customer-review .rv-pick.on{color:#f5a623}
+#page-customer-review .rv-pick:active{transform:scale(.88)}
+#page-customer-review .rv-picklbl{text-align:center;font-size:.74rem;font-weight:800;color:#64748b;margin:2px 0 10px;min-height:1.1em}
+#page-customer-review .rv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#page-customer-review .rv-chip{border:1px solid #cbd5e1;background:#fff;color:#475569;border-radius:999px;padding:7px 13px;font-size:.74rem;font-weight:800;cursor:pointer}
+#page-customer-review .rv-chip[aria-pressed="true"]{background:#17616b;border-color:#17616b;color:#fff}
+#page-customer-review .rv-lbl{display:block;font-size:.72rem;font-weight:900;margin:8px 0 5px;color:#132a5e}
+#page-customer-review .rv-in{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;font-weight:600;color:#0f172a;background:#fff;outline:none;font-family:inherit}
+#page-customer-review .rv-in:focus{border-color:#132a5e;box-shadow:0 0 0 3px rgba(19,42,94,.15)}
+#page-customer-review .rv-in:disabled{background:#f1f5f9;color:#94a3b8}
+#page-customer-review .rv-ta{resize:vertical;min-height:96px;line-height:1.45}
+#page-customer-review .rv-count{text-align:right;font-size:.64rem;font-weight:800;color:#94a3b8;margin-top:2px}
+#page-customer-review .rv-anon{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.74rem;font-weight:700;color:#475569;cursor:pointer}
+#page-customer-review .rv-anon input{width:18px;height:18px;accent-color:#17616b;flex:0 0 auto}
+#page-customer-review .rv-msg{margin-top:10px;padding:9px 12px;border-radius:12px;font-size:.76rem;font-weight:800;line-height:1.4}
+#page-customer-review .rv-msg.ok{background:#dcfce7;color:#166534}
+#page-customer-review .rv-msg.err{background:#fee2e2;color:#991b1b}
+#page-customer-review .rv-send{width:100%;height:46px;margin-top:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;font-size:.88rem;font-weight:950;cursor:pointer;box-shadow:0 8px 16px -8px rgba(18,76,85,.7)}
+#page-customer-review .rv-send:disabled{opacity:.6}
+#page-customer-review .rv-filter{margin-bottom:6px}
+#page-customer-review .rv-item{padding:12px 0;border-top:1px solid #e8eef5}
+#page-customer-review .rv-item:first-child{border-top:0}
+#page-customer-review .rv-top{display:flex;align-items:center;gap:10px}
+#page-customer-review .rv-ava{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1b6f7a,#124c55);color:#fff;font-size:.9rem;font-weight:950}
+#page-customer-review .rv-ava.anon{background:#94a3b8}
+#page-customer-review .rv-who{flex:1;min-width:0}
+#page-customer-review .rv-who b{display:block;font-size:.82rem;font-weight:900;color:#132a5e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#page-customer-review .rv-who span{font-size:.64rem;font-weight:700;color:#94a3b8}
+#page-customer-review .rv-top .rv-st{font-size:.9rem}
+#page-customer-review .rv-tag{display:inline-block;margin-top:8px;padding:3px 9px;border-radius:999px;font-size:.62rem;font-weight:900}
+#page-customer-review .rv-tag.t-pujian{background:#dcfce7;color:#166534}
+#page-customer-review .rv-tag.t-saran{background:#fef3c7;color:#92400e}
+#page-customer-review .rv-tag.t-kritik{background:#fee2e2;color:#991b1b}
+#page-customer-review .rv-text{margin:7px 0 0;font-size:.8rem;font-weight:600;line-height:1.5;color:#334155;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-customer-review .rv-reply{margin-top:9px;padding:9px 11px;border-radius:12px;background:#eaf5f5;border-left:4px solid #17616b}
+#page-customer-review .rv-reply.r-manajer{background:#eef2fb;border-left-color:#132a5e}
+#page-customer-review .rv-reply-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:.66rem;font-weight:800;color:#64748b}
+#page-customer-review .rv-badge{padding:2px 8px;border-radius:999px;background:#17616b;color:#fff;font-size:.6rem;font-weight:900}
+#page-customer-review .r-manajer .rv-badge{background:#132a5e}
+#page-customer-review .rv-reply p{margin:5px 0 0;font-size:.77rem;font-weight:600;line-height:1.45;color:#1e293b;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-customer-review .rv-del{margin-top:8px;border:0;background:none;padding:0;font-size:.68rem;font-weight:800;color:#b91c1c;text-decoration:underline;cursor:pointer}
+#page-customer-review .rv-more{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;font-size:.76rem;font-weight:900;color:#17616b;cursor:pointer}
+
+/* HP: ujung scroll berhenti pas di atas menu bawah */
+@media(max-width:640px){
+  html body:has(#page-customer-review:not(.hidden)) main{padding-bottom:0!important}
+  html body:not(#_a):not(#_b):not(#_c):not(#_d) #page-customer-review{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+}
+</style>
+<style id="customer-review-clean">
+/* ===== ULASAN CUSTOMER — tampilan clean & rapi ===== */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap{gap:14px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-card{padding:18px 16px!important;border-radius:22px!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 28px rgba(15,23,42,.10)!important;background:#fff!important}
+
+/* ringkasan / kosong */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary{padding:16px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary .rv-hint{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;padding:6px 8px!important;font-size:.76rem!important;font-weight:700!important;color:#64748b!important;line-height:1.45!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary .rv-hint::before{content:"★";display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e8f3f4;color:#17616b;font-size:1.2rem;line-height:1}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary .rv-hint.rv-error::before{content:"!";background:#fee2e2;color:#b91c1c;font-weight:900}
+
+/* judul form */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-title{font-size:1.02rem!important;font-weight:950!important;letter-spacing:-.01em!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-sub{font-size:.72rem!important;font-weight:600!important;color:#64748b!important;margin:3px 0 14px!important;padding-bottom:14px!important;border-bottom:1px solid #eef2f7!important}
+
+/* bintang */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-pickrow{display:flex!important;justify-content:center!important;gap:6px!important;margin:2px 0 4px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-pick{font-size:2.3rem!important;line-height:1.1!important;padding:0 2px!important;color:#dfe6ef!important;background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;min-height:0!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-pick.on{color:#f5a623!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-picklbl{font-size:.72rem!important;font-weight:700!important;color:#94a3b8!important;margin:0 0 14px!important}
+
+/* chip jenis: 3 kolom sama lebar */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-jenis{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px!important;margin-bottom:6px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-chip{display:flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;height:40px!important;padding:0 6px!important;border-radius:12px!important;border:1px solid #e2e8f0!important;background:#f8fafc!important;color:#475569!important;font-size:.74rem!important;font-weight:800!important;white-space:nowrap!important;box-shadow:none!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-chip[aria-pressed="true"]{background:#17616b!important;border-color:#17616b!important;color:#fff!important;box-shadow:0 6px 14px -6px rgba(18,76,85,.6)!important}
+
+/* label & input */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-lbl{font-size:.72rem!important;font-weight:900!important;color:#334155!important;margin:14px 0 6px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-in{padding:12px 14px!important;border:1px solid #e2e8f0!important;border-radius:14px!important;background:#f8fafc!important;font-size:16px!important;font-weight:600!important;box-shadow:none!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-in::placeholder{color:#a3afc0!important;font-weight:500!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-in:focus{background:#fff!important;border-color:#17616b!important;box-shadow:0 0 0 3px rgba(23,97,107,.15)!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-ta{resize:none!important;min-height:104px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-count{font-size:.64rem!important;font-weight:700!important;color:#a3afc0!important;margin-top:4px!important}
+
+/* anonim */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-anon{margin-top:12px!important;padding:10px 12px!important;border-radius:12px!important;background:#f1f5f9!important;font-size:.72rem!important;font-weight:700!important;color:#475569!important;gap:10px!important}
+
+/* tombol kirim */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-send{height:50px!important;margin-top:16px!important;border-radius:15px!important;font-size:.9rem!important;letter-spacing:.01em!important;box-shadow:0 10px 20px -10px rgba(18,76,85,.75)!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-send:active{transform:scale(.98)}
+
+/* filter & daftar ulasan */
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-filter{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-bottom:4px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-filter .rv-chip{height:36px!important;font-size:.7rem!important;border-radius:999px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-item{padding:14px 0!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-more{border-radius:14px!important;background:#f8fafc!important;border-color:#e2e8f0!important}
+</style>
+<style id="customer-review-minimal">
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-lbl{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-count{display:none!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-picklbl{display:none!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-title{margin-bottom:12px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-pickrow{margin-bottom:14px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-jenis{margin-bottom:12px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-ta{min-height:96px!important;margin-bottom:10px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary .rv-hint{flex-direction:row!important;justify-content:center!important;gap:10px!important;padding:2px 0!important;font-size:.78rem!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary .rv-hint::before{width:30px!important;height:30px!important;font-size:.9rem!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary{padding:12px 16px!important}
+</style>
+<style id="customer-review-desktop">
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-filter{display:grid!important;grid-template-columns:1.6fr repeat(5,1fr)!important;gap:6px!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-filter .rv-chip{padding:0 4px!important;font-size:.7rem!important}
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap>.rv-card:has(#rv-list:empty),
+html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap>.rv-card:has(#rv-list .rv-hint:empty){display:none!important}
+@media(min-width:641px) and (max-width:899px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap{max-width:620px!important}
+}
+@media(min-width:900px){
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap{max-width:1080px!important;width:100%!important;display:grid!important;grid-template-columns:minmax(360px,430px) minmax(0,1fr)!important;column-gap:20px!important;row-gap:18px!important;align-items:start!important;margin:0 auto!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-form{grid-column:1!important;grid-row:1 / span 2!important;padding:24px 22px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review #rv-summary{grid-column:2!important;grid-row:1!important;padding:22px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-wrap>.rv-card:last-child{grid-column:2!important;grid-row:2!important;padding:20px 22px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-big b{font-size:3rem!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-sum{gap:28px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-bar{font-size:.72rem!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-bar i{height:9px!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-text{font-size:.86rem!important}
+  html body:not(#_a):not(#_b):not(#_c) #page-customer-review .rv-pick{font-size:2.6rem!important}
+}
+</style>
+
+
+
+
+<script type="module" id="customer-review-script">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { getDatabase, ref, push, remove, onValue, query, limitToLast } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+(function(){
+  "use strict";
+  var page=document.getElementById("page-customer-review"); if(!page) return;
+  var cfg={apiKey:"AIzaSyB_Fk-mCS90h0mACN9IVJ2L9PiNbOlS2Q8",authDomain:"miniso1.firebaseapp.com",databaseURL:"https://miniso1-default-rtdb.firebaseio.com",projectId:"miniso1",storageBucket:"miniso1.firebasestorage.app",messagingSenderId:"102176965901",appId:"1:102176965901:web:0f72097a34f5872fd79c44"};
+  var db; try{ db=getDatabase(getApps().length?getApp():initializeApp(cfg)); }catch(e){ console.warn("ulasan: firebase gagal",e); return; }
+
+  var PATH="ulasan", LS_MINE="sandagaUlasanSaya", LS_NAME="sandagaUlasanNama", LS_LAST="sandagaUlasanTerakhir", COOLDOWN=60000, STEP=15;
+  var JENIS={pujian:"Pujian",saran:"Saran",kritik:"Kritik"};
+  var LBL=["","Kurang puas","Biasa saja","Cukup baik","Bagus","Sangat puas"];
+  var data={}, state="idle", started=false, filter="all", shown=STEP, rating=0, jenis="", sending=false;
+  var $=function(id){return document.getElementById(id)};
+  var esc=function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+  var fmtDate=function(ts){try{return new Date(Number(ts)||0).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+  function stars(n){var h="";for(var i=1;i<=5;i++)h+='<span class="'+(i<=n?"on":"")+'">★</span>';return '<span class="rv-st" role="img" aria-label="'+n+' dari 5 bintang">'+h+"</span>"}
+  function sensor(n){return String(n||"").trim().split(/\s+/).filter(Boolean).map(function(w){var c=Array.from(w);return c[0]+"*".repeat(c.length-1)}).join(" ")}
+  function mine(){try{var a=JSON.parse(localStorage.getItem(LS_MINE)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+  function saveMine(a){try{localStorage.setItem(LS_MINE,JSON.stringify(a.slice(-50)))}catch(e){}}
+  function allList(){
+    return Object.keys(data||{}).map(function(id){var x=data[id];return x&&typeof x==="object"?Object.assign({id:id},x):null})
+      .filter(function(x){return x&&Number(x.bintang)>=1&&x.sembunyi!==true})
+      .sort(function(a,b){return (Number(b.ts)||0)-(Number(a.ts)||0)});
+  }
+
+  function renderSummary(list){
+    var box=$("rv-summary"); if(!box) return;
+    if(state==="err"){box.innerHTML='<div class="rv-hint rv-error">Ulasan belum bisa dimuat. Periksa sinyal lalu buka menu ini lagi.</div>';return}
+    if(state!=="ok"){box.innerHTML='<div class="rv-hint">Memuat ulasan...</div>';return}
+    if(!list.length){box.innerHTML='<div class="rv-hint">Belum ada ulasan</div>';return}
+    var c=[0,0,0,0,0,0],sum=0;
+    list.forEach(function(x){var b=Math.min(5,Math.max(1,Math.round(Number(x.bintang)||0)));c[b]++;sum+=b});
+    var avg=sum/list.length, avgTxt=avg.toLocaleString("id-ID",{minimumFractionDigits:1,maximumFractionDigits:1});
+    var bars="";for(var s=5;s>=1;s--){var p=Math.round(c[s]/list.length*100);bars+='<div class="rv-bar"><em>'+s+'</em><i><u style="width:'+p+'%"></u></i><span>'+c[s]+'</span></div>'}
+    box.innerHTML='<div class="rv-sum"><div class="rv-big"><b>'+avgTxt+'</b>'+stars(Math.round(avg))+'<small>'+list.length+' ulasan</small></div><div class="rv-bars">'+bars+'</div></div>';
+  }
+
+  function replyHtml(r){
+    var peran=r.peran==="manajer"?"manajer":"admin";
+    var nm=r.oleh&&peran==="admin"?" · "+esc(r.oleh):"";
+    return '<div class="rv-reply r-'+peran+'"><div class="rv-reply-h"><span class="rv-badge">'+(peran==="manajer"?"Manajer":"Admin")+'</span><span>Sandaga Minisoccer'+nm+' · '+esc(fmtDate(r.ts))+'</span></div><p>'+esc(r.teks)+'</p></div>';
+  }
+
+  function renderList(list){
+    var box=$("rv-list"), more=$("rv-more"); if(!box) return;
+    if(state!=="ok"){box.innerHTML="";if(more)more.hidden=true;return}
+    var f=list.filter(function(x){return filter==="all"||String(Math.round(Number(x.bintang)))===filter});
+    if(!f.length){box.innerHTML='<div class="rv-hint">'+(list.length?"Belum ada ulasan dengan bintang ini.":"")+"</div>";if(more)more.hidden=true;return}
+    var my=mine(), vis=f.slice(0,shown);
+    box.innerHTML=vis.map(function(x){
+      var nama=x.nama&&!x.anonim?sensor(x.nama):"Anonim", anon=nama==="Anonim";
+      var reps=Object.keys(x.balasan||{}).map(function(k){return x.balasan[k]}).filter(function(r){return r&&r.teks}).sort(function(a,b){return (Number(a.ts)||0)-(Number(b.ts)||0)});
+      return '<article class="rv-item"><div class="rv-top"><div class="rv-ava'+(anon?" anon":"")+'">'+esc(anon?"?":nama.charAt(0).toUpperCase())+'</div><div class="rv-who"><b>'+esc(nama)+'</b><span>'+esc(fmtDate(x.ts))+'</span></div>'+stars(Math.round(Number(x.bintang)))+'</div>'
+        +(x.teks?'<p class="rv-text">'+esc(x.teks)+'</p>':"")
+        +reps.map(replyHtml).join("")
+        +(my.indexOf(x.id)>=0?'<button type="button" class="rv-del" data-del="'+esc(x.id)+'">Hapus ulasan saya</button>':"")
+        +'</article>';
+    }).join("");
+    if(more) more.hidden=f.length<=shown;
+  }
+
+  function render(){var list=allList();renderSummary(list);renderList(list)}
+
+  function start(){
+    if(started) return; started=true; state="loading"; render();
+    try{
+      onValue(query(ref(db,PATH),limitToLast(300)),function(s){data=s.val()||{};state="ok";render()},function(e){console.warn("ulasan",e);state="err";render()});
+    }catch(e){state="err";render()}
+  }
+
+  function setRating(n){
+    rating=n;
+    Array.prototype.forEach.call(page.querySelectorAll(".rv-pick"),function(b){var on=Number(b.getAttribute("data-v"))<=n;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(Number(b.getAttribute("data-v"))===n))});
+    $("rv-picklbl").textContent=n?n+" bintang · "+LBL[n]:"Ketuk bintang untuk menilai";
+  }
+  function setJenis(j){
+    jenis=j;
+    Array.prototype.forEach.call(page.querySelectorAll("#rv-jenis .rv-chip"),function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-j")===j))});
+  }
+  function setMsg(t,ok){var m=$("rv-msg");m.textContent=t||"";m.className="rv-msg "+(ok?"ok":"err");m.hidden=!t}
+
+  async function submit(){
+    if(sending) return;
+    if(rating<1){setMsg("Pilih jumlah bintang dulu ya.",false);return}
+    var teks=$("rv-text").value.trim().slice(0,500);
+    var nama=sensor($("rv-name").value.trim().replace(/\s+/g," ").slice(0,40));
+    var last=0;try{last=Number(localStorage.getItem(LS_LAST)||0)}catch(e){}
+    var wait=COOLDOWN-(Date.now()-last);
+    if(wait>0){setMsg("Tunggu "+Math.ceil(wait/1000)+" detik sebelum mengirim ulasan lagi.",false);return}
+    sending=true; var btn=$("rv-send"); btn.disabled=true; btn.textContent="Mengirim...";
+    try{
+      var r=push(ref(db,PATH),{bintang:rating,nama:nama,anonim:!nama,jenis:jenis,teks:teks,ts:Date.now(),sembunyi:false});
+      var queued=false;
+      await Promise.race([r,new Promise(function(res){setTimeout(function(){queued=true;res()},10000)})]);
+      var a=mine();a.push(r.key);saveMine(a);
+      try{localStorage.setItem(LS_LAST,String(Date.now()));if(nama)localStorage.setItem(LS_NAME,$("rv-name").value.trim())}catch(e){}
+      $("rv-text").value="";$("rv-cnt").textContent="0";setRating(0);setJenis("");
+      setMsg(queued?"Koneksi lambat. Ulasan akan terkirim otomatis saat sinyal membaik.":"Terima kasih! Ulasanmu sudah tampil di bawah.",true);
+      if(state==="ok") render();
+    }catch(e){
+      console.warn("ulasan kirim gagal",e);
+      setMsg("Ulasan gagal dikirim. Coba lagi sebentar.",false);
+    }finally{
+      sending=false; btn.disabled=false; btn.textContent="Kirim Ulasan";
+    }
+  }
+
+  page.addEventListener("click",function(ev){
+    var t=ev.target; if(!t||!t.closest) return;
+    var p=t.closest(".rv-pick"); if(p){var v=Number(p.getAttribute("data-v"));setRating(rating===v?0:v);return}
+    var j=t.closest("#rv-jenis .rv-chip"); if(j){var jj=j.getAttribute("data-j");setJenis(jenis===jj?"":jj);return}
+    var f=t.closest("#rv-filter .rv-chip"); if(f){
+      filter=f.getAttribute("data-f")||"all"; shown=STEP;
+      Array.prototype.forEach.call(page.querySelectorAll("#rv-filter .rv-chip"),function(b){b.setAttribute("aria-pressed",String(b===f))});
+      render();return;
+    }
+    if(t.closest("#rv-more")){shown+=STEP;render();return}
+    if(t.closest("#rv-send")){submit();return}
+    var d=t.closest("[data-del]"); if(d){
+      var id=d.getAttribute("data-del");
+      if(!window.confirm("Hapus ulasanmu? Balasan dari admin/manajer pada ulasan ini juga ikut terhapus.")) return;
+      remove(ref(db,PATH+"/"+id)).then(function(){saveMine(mine().filter(function(x){return x!==id}))}).catch(function(){setMsg("Gagal menghapus ulasan. Coba lagi.",false)});
+    }
+  });
+  $("rv-text").addEventListener("input",function(){$("rv-cnt").textContent=String(this.value.length)});
+  try{var sv=localStorage.getItem(LS_NAME);if(sv)$("rv-name").value=sv}catch(e){}
+
+  function onShow(){ if(!page.classList.contains("hidden")) start(); }
+  new MutationObserver(onShow).observe(page,{attributes:true,attributeFilter:["class"]});
+  onShow();
+})();
+</script>
 </body></html>
 <style id="sparing-side-gap-v1">
 /* HP: jarak kiri-kanan kartu Sparing disamakan dengan Reward */
@@ -31898,9 +32271,9 @@ import { getDatabase, ref, onValue, get, query, orderByChild, startAt, endAt } f
 @media (min-width:901px){
   html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39){padding-top:0!important}
   html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) main{margin-top:0!important;padding-top:0!important}
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty){margin-top:0!important;padding-top:0!important;border-top-width:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review){margin-top:0!important;padding-top:0!important;border-top-width:0!important}
   html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) #page-customer-price .customer-price-card{margin-top:0!important;padding-top:0!important;border-top-width:0!important}
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head){
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head){
     position:sticky!important;top:var(--hdr-top)!important;z-index:9990!important;
     display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;
     box-sizing:border-box!important;
@@ -31910,29 +32283,29 @@ import { getDatabase, ref, onValue, get, query, orderByChild, startAt, endAt } f
     padding:0 18px!important;border-radius:var(--hdr-radius)!important;
     transform:none!important;left:auto!important;right:auto!important;overflow:hidden!important;
   }
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo){
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo){
     flex:0 0 var(--hdr-logo)!important;width:var(--hdr-logo)!important;height:var(--hdr-logo)!important;
     margin:0!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
   }
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-logo,.customer-member-head-logo) img{
     width:100%!important;height:100%!important;max-width:none!important;object-fit:contain!important;display:block!important;
   }
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-copy,.customer-member-head-copy){
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) :is(.customer-booking-head-copy,.customer-member-head-copy){
     flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important;
   }
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2{
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2{
     display:block!important;margin:0!important;padding:0!important;width:auto!important;
     text-align:left!important;font-size:1.2rem!important;line-height:1.1!important;letter-spacing:0!important;
   }
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span{display:block!important;margin:0!important;padding:0!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
-  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span + span{font-size:.72rem!important;font-weight:600!important;letter-spacing:0!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span{display:block!important;margin:0!important;padding:0!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+  html body:not(#hd0):not(#hd1):not(#hd2):not(#hd3):not(#hd4):not(#hd5):not(#hd6):not(#hd7):not(#hd8):not(#hd9):not(#hd10):not(#hd11):not(#hd12):not(#hd13):not(#hd14):not(#hd15):not(#hd16):not(#hd17):not(#hd18):not(#hd19):not(#hd20):not(#hd21):not(#hd22):not(#hd23):not(#hd24):not(#hd25):not(#hd26):not(#hd27):not(#hd28):not(#hd29):not(#hd30):not(#hd31):not(#hd32):not(#hd33):not(#hd34):not(#hd35):not(#hd36):not(#hd37):not(#hd38):not(#hd39) :is(#page-customer-sparring,#page-customer-member,#page-customer-schedule,#page-customer-booking,#page-customer-price,#page-customer-promo,#page-customer-loyalty,#page-customer-review) :is(.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header,.customer-sparring-page-head,.customer-schedule-member-style-head) h2 span + span{font-size:.72rem!important;font-weight:600!important;letter-spacing:0!important}
 }
 </style>
 <script id="header-uniform-dock-align-final-script">
 /* Pengaman: koreksi otomatis bila masih ada offset dari elemen lain, supaya
    tepi atas header tepat di --hdr-top (sama dengan tepi atas dock). */
 (function(){
-  var PAGES=['page-customer-sparring','page-customer-member','page-customer-schedule','page-customer-booking','page-customer-price','page-customer-promo','page-customer-loyalty'];
+  var PAGES=['page-customer-sparring','page-customer-member','page-customer-schedule','page-customer-booking','page-customer-price','page-customer-promo','page-customer-loyalty','page-customer-review'];
   var HEAD='.customer-booking-page-head,.customer-member-page-head,.customer-price-booking-header';
   var raf=0;
   function fix(){
