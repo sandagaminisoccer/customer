@@ -7922,6 +7922,32 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
                 window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') });
             }, ms));
         }
+        // Lengkapi tanggal ceklis: tanggal dari admin dipakai dulu (poin terbaru); poin lama yang belum punya tanggal
+        // diisi dari riwayat booking tim (Non-Member, sudah lewat, 30 hari terakhir). Hasil: array panjang = filled.
+        function loyaltyFillDates(info, filled) {
+            const known = (Array.isArray(info.dates) ? info.dates : []).slice(-filled);
+            const need = filled - known.length;
+            if(need <= 0) return known;
+            const key = loyaltyKey(info.nama || info.key);
+            const today = getLocalDateString(new Date());
+            const ws = new Date(); ws.setHours(12,0,0,0); ws.setDate(ws.getDate() - 30);
+            const winStr = getLocalDateString(ws);
+            let cand = [];
+            try {
+                Object.values((globalCache && globalCache.booking) || {}).forEach(b => {
+                    if(!b || !b.tgl || b.status === 'Member' || loyaltyKey(b.nama) !== key) return;
+                    const d = String(b.tgl).split('T')[0];
+                    if(d > today || d < winStr) return;
+                    cand.push(d);
+                });
+            } catch(e) {}
+            cand.sort();
+            let pool = cand.map(loyaltyShortDate).filter(Boolean);
+            known.forEach(k => { const ix = pool.lastIndexOf(k); if(ix >= 0) pool.splice(ix, 1); });
+            const pre = pool.slice(-need);
+            while(pre.length < need) pre.unshift('');
+            return pre.concat(known);
+        }
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
             const inner = document.getElementById('loy-zoom-inner');
@@ -7935,9 +7961,9 @@ html body #page-customer-booking#page-customer-booking#page-customer-booking#pag
             if(!zoom || !inner || !info) return;
             const __rem = info.poin % LOYALTY_POINTS_TARGET;
             const filled = (info.poin > 0 && __rem === 0) ? LOYALTY_POINTS_TARGET : __rem;
-            const __dts = Array.isArray(info.dates) ? info.dates : [];
+            const __dts = loyaltyFillDates(info, filled);
             const dots = Array.from({ length: LOYALTY_POINTS_TARGET }, (_, i) => {
-                const __dt = (i < filled) ? (__dts[__dts.length - filled + i] || '') : '';
+                const __dt = (i < filled) ? (__dts[i] || '') : '';
                 return `<span class="${i < filled ? 'on' : 'off'}">${i < filled ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<b>' + (i + 1) + '</b>'}${__dt ? '<em class="p9-d">' + loyaltyEsc(__dt) + '</em>' : ''}</span>`;
             }).join('');
             if(zoom.parentElement !== document.body) document.body.appendChild(zoom);
