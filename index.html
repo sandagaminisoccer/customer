@@ -2,6 +2,36 @@
 
 <html lang="id">
 <head>
+<script id="wa-langsung-windows">
+/* Windows: tautan WhatsApp langsung membuka aplikasi WhatsApp, tanpa halaman perantara di browser. HP tidak diubah. */
+(function(){
+  window.__waHref=function(u){return u};
+  if(!/Windows NT/.test(navigator.userAgent))return;
+  function keApp(u){
+    try{
+      var x=new URL(String(u),location.href),no="";
+      if(x.hostname==="wa.me")no=x.pathname.replace(/\D/g,"");
+      else if(x.hostname==="api.whatsapp.com"&&x.pathname.indexOf("/send")===0)no=(x.searchParams.get("phone")||"").replace(/\D/g,"");
+      else return"";
+      var t=x.searchParams.get("text"),q=[];
+      if(no)q.push("phone="+no);
+      if(t)q.push("text="+encodeURIComponent(t));
+      return q.length?"whatsapp://send?"+q.join("&"):"";
+    }catch(e){return""}
+  }
+  window.__waHref=function(u){return keApp(u)||u};
+  var buka=window.open;
+  window.open=function(u){
+    var a=keApp(u);
+    if(a){location.href=a;return window}
+    return buka.apply(window,arguments);
+  };
+  document.addEventListener("click",function(e){
+    var l=e.target&&e.target.closest&&e.target.closest("a[href]"),a=l&&keApp(l.href);
+    if(a){e.preventDefault();location.href=a}
+  },true);
+})();
+</script>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <script id="perf-lite">
@@ -2567,7 +2597,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if(!phone || phone==='62'){ alert('Nomor WhatsApp tim belum tersedia.'); return false; }
             const nama=String(namaTim||'tim tersebut').trim();
             const pesan=`Halo kak 👋, saya ingin menghubungi tim *${nama}* terkait jadwal booking.`;
-            window.location.href=`https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
+            window.location.href=window.__waHref(`https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`);
             return true;
         };
 
@@ -2777,7 +2807,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.renderCustomerSparring();
 
                 // WhatsApp HANYA dibuka setelah nama tim diisi dan konfirmasi berhasil disimpan.
-                window.location.href = waUrl;
+                window.location.href = window.__waHref(waUrl);
             } catch(error) {
                 console.error('Gagal menyimpan pasangan sparring:', error);
                 if(saveButton){
@@ -3051,7 +3081,7 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
                         formEl.reset();
                         setDefaultDates();
                         loadJamKosongCustomer();
-                        window.location.href = whatsappUrl;
+                        window.location.href = window.__waHref(whatsappUrl);
                         return;
                     }
 
@@ -3078,7 +3108,7 @@ Kalau sudah sesuai, mohon dibantu konfirmasi ya min. Terima kasih 🙏`;
                     }
                     document.body.classList.remove('booking-success-open');
 
-                    if (whatsappUrl) window.location.href = whatsappUrl;
+                    if (whatsappUrl) window.location.href = window.__waHref(whatsappUrl);
                 };
 
                 window.closeBookingSuccessPopup = () => {
