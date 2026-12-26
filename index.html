@@ -1567,208 +1567,6 @@
             try { localStorage.setItem('sandagaLoyTopC1', JSON.stringify(loyTopCache)); } catch(e) {}
             renderLoyaltyTop(list);
         }
-        // ---- Unduh poster reward: gambar digambar ulang di canvas dari posisi elemen yang tampil ----
-        const LOY_DL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
-        function loyLoadImg(src) {
-            return new Promise(res => {
-                if(!src) return res(null);
-                const im = new Image();
-                im.onload = () => res(im);
-                im.onerror = () => res(null);
-                im.src = src;
-            });
-        }
-        async function renderLoyaltyPosterBlob(poster) {
-            try {
-                await Promise.all([
-                    document.fonts.load('400 100px Anton'),
-                    document.fonts.load('900 40px "Plus Jakarta Sans"'),
-                    document.fonts.load('italic 900 40px "Plus Jakarta Sans"')
-                ]);
-            } catch(e) {}
-            const pr = poster.getBoundingClientRect();
-            const W = 1080, S = W / pr.width, H = Math.round(pr.height * S), cq = W / 100;
-            const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-            const ctx = cv.getContext('2d');
-            const hasBg = poster.classList.contains('has-bg');
-            const rel = el => { const r = el.getBoundingClientRect(); return { cx: (r.left + r.width / 2 - pr.left) * S, cy: (r.top + r.height / 2 - pr.top) * S, w: r.width * S, h: r.height * S }; };
-            const fsOf = el => parseFloat(getComputedStyle(el).fontSize) * S;
-            const noShadow = () => { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; };
-            const baseY = (cy, fs, font) => { ctx.font = font; const m = ctx.measureText('Hg'); const a = m.fontBoundingBoxAscent || fs * .8, d = m.fontBoundingBoxDescent || fs * .2; return cy + (a - d) / 2; };
-            const ANTON = "Anton, 'Plus Jakarta Sans', sans-serif", PJS = "'Plus Jakarta Sans', sans-serif";
-
-            // latar
-            const bgMatch = (poster.style.backgroundImage || '').match(/url\(["']?(.+?)["']?\)\s*$/);
-            const bg = await loyLoadImg(bgMatch ? bgMatch[1] : '');
-            if(bg) ctx.drawImage(bg, 0, 0, W, H);
-            else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1e3f8f'); g.addColorStop(1, '#0b1d4d'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-
-            // logo tim
-            const logoBox = poster.querySelector('.p9-logo');
-            if(logoBox) {
-                const b = rel(logoBox), im = logoBox.querySelector('img');
-                if(hasBg) {
-                    const R = b.w * .76, g = ctx.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, b.w * 1.075);
-                    g.addColorStop(0, 'rgba(255,255,255,.96)'); g.addColorStop(.36, 'rgba(255,246,214,.8)'); g.addColorStop(.62, 'rgba(255,226,140,.28)'); g.addColorStop(.74, 'rgba(255,226,140,0)');
-                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, R, 0, Math.PI * 2); ctx.fill();
-                }
-                if(im) {
-                    try { if(!im.complete) await im.decode(); } catch(e) {}
-                    const iw = im.naturalWidth, ih = im.naturalHeight;
-                    if(iw && ih) {
-                        const k = Math.min(b.w / iw, b.h / ih), dw = iw * k, dh = ih * k, dx = b.cx - dw / 2, dy = b.cy - dh / 2;
-                        if(hasBg) { ctx.shadowColor = '#d9a21f'; ctx.shadowBlur = .35 * cq; ctx.drawImage(im, dx, dy, dw, dh); }
-                        ctx.shadowColor = hasBg ? 'rgba(70,45,0,.38)' : 'rgba(0,0,0,.45)'; ctx.shadowBlur = (hasBg ? 2.4 : 3) * cq; ctx.shadowOffsetY = (hasBg ? 1.4 : 1.2) * cq;
-                        ctx.drawImage(im, dx, dy, dw, dh); noShadow();
-                    }
-                } else {
-                    const sp = logoBox.querySelector('span');
-                    if(sp) {
-                        const r = b.w / 2;
-                        ctx.shadowColor = 'rgba(70,45,0,.3)'; ctx.shadowBlur = 2.6 * cq; ctx.shadowOffsetY = 1.4 * cq;
-                        ctx.fillStyle = hasBg ? '#f9efc9' : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill(); noShadow();
-                        if(hasBg) { ctx.lineWidth = cq; ctx.strokeStyle = '#e6ac2a'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - cq / 2, 0, Math.PI * 2); ctx.stroke(); }
-                        const f = b.w * .5; ctx.fillStyle = hasBg ? '#0a4a44' : '#132a5e'; ctx.textAlign = 'center';
-                        const font = '900 ' + f + 'px ' + PJS; ctx.font = font; ctx.fillText(sp.textContent, b.cx, baseY(b.cy, f, font));
-                    }
-                }
-            }
-
-            const skew = Math.tan(-8 * Math.PI / 180);
-            const goldGrad = (cy, h) => { const g = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#fde597'); g.addColorStop(.52, '#e6ac2a'); g.addColorStop(1, '#b87510'); return g; };
-            const strokeFill = (txt, x, y, fs, o, shadowBlur, shadowY, shadowColor, gradCy, gradH) => {
-                ctx.lineJoin = 'round';
-                ctx.lineWidth = o * 2; ctx.strokeStyle = '#0a4a44';
-                ctx.shadowColor = shadowColor; ctx.shadowBlur = shadowBlur; ctx.shadowOffsetY = shadowY;
-                ctx.strokeText(txt, x, y); noShadow();
-                ctx.fillStyle = goldGrad(gradCy, gradH); ctx.fillText(txt, x, y);
-            };
-
-            // nama tim
-            const nm = poster.querySelector('.p9-tname');
-            if(nm) {
-                const b = rel(nm); let fs = fsOf(nm);
-                const txt = nm.textContent.trim().toUpperCase();
-                const font = (f) => (hasBg ? '400 ' : '950 ') + f + 'px ' + (hasBg ? ANTON : PJS);
-                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
-                ctx.font = font(fs);
-                const maxW = W * .84 - 2.8 * cq;
-                const words = txt.split(/\s+/); let lines = [], cur = '';
-                words.forEach(w => { const t = cur ? cur + ' ' + w : w; if(ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } });
-                if(cur) lines.push(cur);
-                if(lines.length > 2) { lines = lines.slice(0, 2); lines[1] = lines[1].replace(/\s*\S*$/, '') + '…'; }
-                const widest = Math.max(...lines.map(l => ctx.measureText(l).width));
-                if(widest > maxW) { fs *= maxW / widest; if('letterSpacing' in ctx && hasBg) ctx.letterSpacing = (.04 * fs) + 'px'; }
-                const lh = fs * 1.12, fnt = font(fs);
-                ctx.save(); ctx.translate(b.cx, b.cy); if(hasBg) ctx.transform(1, 0, skew, 1, 0, 0);
-                ctx.textAlign = 'center';
-                lines.forEach((ln, i) => {
-                    const cyL = (i - (lines.length - 1) / 2) * lh, y = baseY(cyL, fs, fnt);
-                    if(hasBg) strokeFill(ln, 0, y, fs, .5 * cq, 1.2 * cq, .8 * cq, 'rgba(60,40,0,.3)', 0, fs * 1.12);
-                    else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3 * cq; ctx.shadowOffsetY = cq; ctx.fillStyle = '#fff'; ctx.fillText(ln, 0, y); noShadow(); }
-                });
-                ctx.restore();
-                if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-            }
-
-            // poin
-            const pt = poster.querySelector('.p9-pts');
-            if(pt) {
-                const b = rel(pt), fs = fsOf(pt), num = (pt.firstChild && pt.firstChild.nodeValue || '').trim();
-                const sm = pt.querySelector('small'), sfs = hasBg ? fs * .3 : fs * .34, gap = sfs * (hasBg ? .22 : .16) ;
-                const nfont = (hasBg ? '400 ' : '950 ') + fs + 'px ' + (hasBg ? ANTON : PJS);
-                const sfont = (hasBg ? 'italic 900 ' : '900 ') + sfs + 'px ' + PJS;
-                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
-                ctx.font = nfont; const nw = ctx.measureText(num).width;
-                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.03 * sfs) + 'px' : '0px';
-                ctx.font = sfont; const sw = sm ? ctx.measureText(sm.textContent).width : 0;
-                const total = nw + (sm ? gap + sw : 0), x0 = -total / 2;
-                ctx.save(); ctx.translate(b.cx, b.cy - (hasBg ? 0 : 0)); if(hasBg) ctx.transform(1, 0, skew, 1, 0, 0);
-                ctx.textAlign = 'left';
-                const y = baseY(0, fs, nfont);
-                if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.04 * fs) + 'px' : '0px';
-                ctx.font = nfont;
-                if(hasBg) strokeFill(num, x0, y, fs, .9 * cq, 1.8 * cq, 1.2 * cq, 'rgba(60,40,0,.32)', 0, fs);
-                else { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 3 * cq; ctx.shadowOffsetY = cq; ctx.fillStyle = '#fff'; ctx.fillText(num, x0, y); noShadow(); }
-                if(sm) {
-                    if('letterSpacing' in ctx) ctx.letterSpacing = hasBg ? (.03 * sfs) + 'px' : '0px';
-                    ctx.font = sfont; ctx.fillStyle = '#fff'; ctx.fillText(sm.textContent, x0 + nw + gap, y);
-                }
-                ctx.restore();
-                if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-            }
-
-            // lingkaran progres + tanggal
-            poster.querySelectorAll('.p9-dots > span').forEach(sp => {
-                const b = rel(sp), d = b.w, r = d / 2, on = sp.classList.contains('on'), bw = .7 * cq;
-                if(on) {
-                    const g = ctx.createRadialGradient(b.cx - r + d * .35, b.cy - r + d * .3, 0, b.cx - r + d * .35, b.cy - r + d * .3, d * .955);
-                    g.addColorStop(0, '#4ade80'); g.addColorStop(.72, '#0f9d6b'); g.addColorStop(1, '#0f9d6b');
-                    ctx.shadowColor = 'rgba(34,197,94,.45)'; ctx.shadowBlur = 2.4 * cq; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill();
-                    ctx.shadowColor = 'rgba(10,74,68,.35)'; ctx.shadowBlur = 2 * cq; ctx.shadowOffsetY = .8 * cq; ctx.fill(); noShadow();
-                    ctx.lineWidth = bw; ctx.strokeStyle = '#f3cf6b'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke();
-                    const u = d * .62 / 24, ox = b.cx - d * .31, oy = b.cy - d * .31;
-                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.4 * u; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                    ctx.beginPath(); ctx.moveTo(ox + 5 * u, oy + 12.5 * u); ctx.lineTo(ox + 9.5 * u, oy + 17 * u); ctx.lineTo(ox + 19 * u, oy + 7.5 * u); ctx.stroke();
-                } else {
-                    const g = ctx.createLinearGradient(0, b.cy - r, 0, b.cy + r);
-                    if(hasBg) { g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#f2e2b8'); } else { g.addColorStop(0, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,.22)'); }
-                    ctx.shadowColor = hasBg ? 'rgba(120,80,0,.22)' : 'transparent'; ctx.shadowBlur = 1.4 * cq; ctx.shadowOffsetY = .6 * cq;
-                    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.cx, b.cy, r, 0, Math.PI * 2); ctx.fill(); noShadow();
-                    ctx.lineWidth = bw; ctx.strokeStyle = hasBg ? '#e0b955' : 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(b.cx, b.cy, r - bw / 2, 0, Math.PI * 2); ctx.stroke();
-                    const nb = sp.querySelector('b');
-                    if(nb) { const f = 5.6 * cq, font = '400 ' + f + 'px ' + ANTON; ctx.fillStyle = hasBg ? '#b7791f' : '#fff'; ctx.textAlign = 'center'; ctx.font = font; ctx.fillText(nb.textContent, b.cx, baseY(b.cy, f, font)); }
-                }
-                const dt = sp.querySelector('.p9-d');
-                if(dt) {
-                    const db = rel(dt), f = fsOf(dt), font = '900 ' + f + 'px ' + PJS;
-                    ctx.textAlign = 'center'; ctx.fillStyle = '#0a4a44';
-                    ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = .8 * cq; ctx.shadowOffsetY = .3 * cq;
-                    ctx.font = font; ctx.fillText(dt.textContent, db.cx, baseY(db.cy, f, font)); noShadow();
-                }
-            });
-
-            return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob gagal')), 'image/jpeg', .92));
-        }
-        async function saveLoyaltyPoster(poster, nama) {
-            if((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return; /* iPhone: fungsi simpan dinonaktifkan */
-            const slug = String(nama || 'tim').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'tim';
-            const fname = 'reward-' + slug + '.jpg';
-            const title = 'Team Loyalty Reward Sandaga Minisoccer';
-            /* iPhone: bila foto poster sudah siap, bagikan LANGSUNG saat disentuh (syarat Safari) */
-            const ready = window.__posterReadyBlob && window.__posterReadyBlob(poster);
-            if(ready && window.__posterDeliver) { window.__posterDeliver(ready, fname, title); return; }
-            const btn = poster.querySelector('.p9-dl');
-            if(btn) btn.disabled = true;
-            try {
-                const blob = await (window.__posterShot
-                    ? window.__posterShot(poster, { overlay: document.getElementById('loy-zoom') }).catch(e => { console.warn('[Poster] reward: pakai cara lama', e); return renderLoyaltyPosterBlob(poster); })
-                    : renderLoyaltyPosterBlob(poster));
-                if(window.__posterDeliver) { await window.__posterDeliver(blob, fname, title); return; }
-                const url = URL.createObjectURL(blob), a = document.createElement('a');
-                a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(url), 4000);
-            } catch(err) {
-                console.warn('[Loyalty] gagal menyimpan poster:', err);
-                alert('Poster belum bisa disimpan. Coba lagi.');
-            } finally { if(btn) btn.disabled = false; }
-        }
-        function addLoyaltyDlBtn(inner, info) {
-            const poster = inner.querySelector('.loy-p916');
-            if(!poster) return;
-            if((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return; /* iPhone: tombol Simpan/Download poster Reward dihilangkan */
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'p9-dl';
-            b.setAttribute('aria-label', 'Simpan poster'); b.title = 'Simpan poster';
-            b.innerHTML = LOY_DL_ICON;
-            b.addEventListener('click', ev => { ev.stopPropagation(); saveLoyaltyPoster(poster, info.nama); });
-            poster.appendChild(b);
-            /* iPhone: foto poster disiapkan di latar belakang supaya tombol langsung bisa membagikan */
-            [1000, 2800].forEach(ms => setTimeout(() => {
-                if(!poster.isConnected || !window.__posterPrefetch) return;
-                window.__posterPrefetch(poster, { overlay: document.getElementById('loy-zoom') });
-            }, ms));
-        }
         // Lengkapi tanggal ceklis: tanggal dari admin dipakai dulu (poin terbaru); poin lama yang belum punya tanggal
         // diisi dari riwayat booking tim (Non-Member, sudah lewat, 30 hari terakhir). Hasil: array panjang = filled.
         function loyaltyFillDates(info, filled) {
@@ -1798,7 +1596,7 @@
         function closeLoyaltyPoster() {
             const zoom = document.getElementById('loy-zoom');
             const inner = document.getElementById('loy-zoom-inner');
-            if(zoom) { zoom.classList.remove('open'); zoom.setAttribute('aria-hidden', 'true'); }
+            if(zoom) { zoom.classList.remove('open', 'loy-expanded'); zoom.setAttribute('aria-hidden', 'true'); }
             if(inner) inner.innerHTML = '';
             document.documentElement.classList.remove('loy-zoom-lock');
         }
@@ -1819,7 +1617,7 @@
                 inner.className = 'loy-zoom-inner is916 is-img';
                 inner.innerHTML = `<div class="loy-p916 loy-p916--img has-bg is-voucher" role="dialog" aria-label="Voucher ${loyaltyEsc(info.nama)}"><div class="p9-logo"></div><div class="p9-tname">${loyaltyEsc(info.nama)}</div></div>`;
                 inner.querySelector('.loy-p916').style.backgroundImage = 'url("' + window.__loyVcBg + '")';
-                fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true); addLoyaltyDlBtn(inner, info);
+                fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true);
                 zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
                 document.documentElement.classList.add('loy-zoom-lock');
                 return;
@@ -1828,7 +1626,7 @@
             inner.className = 'loy-zoom-inner is916 is-img';
             inner.innerHTML = `<div class="loy-p916 loy-p916--img" role="dialog" aria-label="Poster ${loyaltyEsc(info.nama)}"><div class="p9-logo"></div><div class="p9-tname">${loyaltyEsc(info.nama)}</div><div class="p9-pts">${info.poin}<small>poin</small></div><div class="p9-dots" aria-label="Progres ${filled} dari ${LOYALTY_POINTS_TARGET} poin">${dots}</div></div>`;
             if(window.__loyTimBg) { const pp = inner.querySelector('.loy-p916'); pp.style.backgroundImage = 'url("' + window.__loyTimBg + '")'; pp.classList.add('has-bg'); }
-            fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true); addLoyaltyDlBtn(inner, info);
+            fillLoyaltyLogo(inner.querySelector('.p9-logo'), [info.nama], true);
             zoom.classList.add('open'); zoom.setAttribute('aria-hidden', 'false');
             document.documentElement.classList.add('loy-zoom-lock');
             return;
@@ -1862,7 +1660,28 @@
             const zoom = document.getElementById('loy-zoom');
             const closeBtn = document.getElementById('loy-zoom-close');
             if(!zoom) return;
-            zoom.addEventListener('click', ev => { if(!ev.target.closest('.loy-p916')) closeLoyaltyPoster(); });
+            // Ketuk poster = perbesar penuh layar, ketuk lagi = kembali (sama seperti poster Cari Lawan)
+            const fit = () => {
+                const p = zoom.querySelector('.loy-p916');
+                if(!p) return;
+                p.style.transform = '';
+                [p, p.parentElement].forEach(el => ['border-radius', 'clip-path'].forEach(k => {
+                    if(zoom.classList.contains('loy-expanded')) el.style.setProperty(k, k === 'clip-path' ? 'none' : '0', 'important');
+                    else el.style.removeProperty(k);
+                }));
+                if(!zoom.classList.contains('loy-expanded')) return;
+                const r = p.getBoundingClientRect();
+                const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+                if(!r.width || !r.height) return;
+                const sc = Math.min(vw / r.width, vh / r.height);
+                p.style.transform = 'translate(' + (vw / 2 - r.left - r.width / 2) + 'px,' + (vh / 2 - r.top - r.height / 2) + 'px) scale(' + sc + ')';
+            };
+            zoom.addEventListener('click', ev => {
+                if(!ev.target.closest('.loy-p916')) return closeLoyaltyPoster();
+                zoom.classList.toggle('loy-expanded');
+                fit();
+            });
+            window.addEventListener('resize', () => { if(zoom.classList.contains('loy-expanded')) fit(); });
             if(closeBtn) closeBtn.addEventListener('click', closeLoyaltyPoster);
             document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && zoom.classList.contains('open')) closeLoyaltyPoster(); });
         })();
@@ -1924,6 +1743,18 @@
                 renderLoyaltyResult(null, 'Data poin belum bisa dimuat. Periksa koneksi lalu coba lagi.');
             }
         }
+
+        // Poin mengikuti admin secara langsung: setiap admin menyimpan poin baru, tampilan diperbarui.
+        let loySyncTimer = null;
+        onValue(ref(db, 'loyaltyReward'), () => {
+            clearTimeout(loySyncTimer);
+            loySyncTimer = setTimeout(() => {
+                const page = document.getElementById('page-customer-loyalty');
+                if(!page || page.classList.contains('hidden')) return;
+                loadLoyaltyTop(true);
+                if(document.getElementById('loy-team-input')?.value) loyaltyLookup();
+            }, 300);
+        }, err => console.warn('[Loyalty] pantau poin gagal:', err));
 
         // ---- Voucher di form booking ----
         let bookingVoucherToken = 0;
@@ -12123,6 +11954,14 @@ import { getDatabase, ref, push, remove, onValue, query, limitToLast } from "htt
 })();
 </script>
 
+<style id="loy-expand-style">
+#loy-zoom .loy-p916{cursor:zoom-in}
+#loy-zoom.loy-expanded{background:#000 !important}
+#loy-zoom.loy-expanded .loy-zoom-scroll,#loy-zoom.loy-expanded .loy-zoom-inner{overflow:visible !important}
+#loy-zoom.loy-expanded .loy-p916{cursor:zoom-out;border-radius:0 !important;box-shadow:none !important}
+#loy-zoom.loy-expanded #loy-zoom-close{display:none}
+#loy-zoom.loy-expanded .loy-p916::before,#loy-zoom.loy-expanded .loy-p916::after{border-radius:0 !important}
+</style>
 </body></html>
 
 
