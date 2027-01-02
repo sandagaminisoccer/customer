@@ -1,6 +1,6 @@
 // sw.js — Service Worker untuk PWA Booking Lapangan
 // VERSION dan APP_CSS diisi otomatis saat build. Kalau mengedit manual, ganti VERSION setiap deploy.
-const VERSION = '6bd2855f-booking20';
+const VERSION = '6bd2855f-booking21';
 const CACHE_NAME = 'booking-lapangan-' + VERSION;
 const APP_CSS = 'app.973affff.css';
 const INDEX_URL = new URL('./index.html', self.registration.scope).href;
